@@ -390,6 +390,9 @@
   :is(.bento,.frente) > .tile.proj:is(.c-siacc,.c-display,.c-kanu).hov{background-color:var(--liso-hov)}
   /* CONTACTOS: sin la flechita */
   .bento > .tile .ext{display:none}
+  /* INFINITOGRAMA: como las demás, una captura del juego difuminada de fondo (se aclara al pasar el mouse) */
+  .c-infini{--velo:linear-gradient(180deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,0) 50%),linear-gradient(0deg,rgba(8,11,17,.85) 0%,rgba(8,11,17,0) 55%),linear-gradient(90deg,rgba(8,11,17,.92),rgba(8,11,17,.45));--foto:var(--velo),url('datos/infinitograma.jpg') center/cover no-repeat;--img:url('datos/infinitograma.jpg') center/cover no-repeat;--dorso:#f2f2f2}
+  .c-infini > .ph{background:var(--velo),url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAUACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDcuJL621iw+zXcDeGXQwuEKlYgEIwX64yOufarM01lH5On2aiKwkhEi3NoMgNG4O0uMgDCnJJqDT9FbQtPnstQuIbnRS5cLINhgXO7LHjcMgcep9Ku2s9vLp15d3WItGYpJAGTygEABPHB5b16596AKt2IdTv2gv1EOkQxCZZFcxJKXypVmBAI5zxjOaR7qylvb3R9Sgkt9NjREiYgxwOuAf8AWDHPOOuDx3zVPQbuPxTY3EGuWDSWUDtLBcOGjjkj3HGcYGQPyx61s6bZy/2FPpYzmDdHDNKm9GyNyMA2cgbgP+A0AYmna7cy65H4emhgks1LQFnVi7KqnGTnBPHpVPxEP7K8baQ1sWMUqiMwSMWjCgBBhfpzz3oooA7HUtKtNQFvDcoxgjZj5SMUVsgjBAxxXDaVqE934+TH7hUjdNkTsFbb8oJBJHQAUUUAf//Z) center/cover no-repeat}
   /* VENTANA (compu y tablet): la fila de arriba que ya pasó (asomando en el margen de arriba) se desvanece; la de abajo
      asoma desvanecida hacia el borde (ver VELO DE ABAJO). La clase la pone el JS */
   .bento > .tile.fuera{opacity:0;pointer-events:none}
@@ -457,7 +460,7 @@
      Al final van los contactos en un bloque de 2×2 y el mapa a lo ancho */
   .bento{grid-template-columns:repeat(var(--cols,4),var(--col,1fr));justify-content:center}
   .bento > .tile{min-height:0 !important;aspect-ratio:auto !important}
-  .c-gh{order:1} .c-mail{order:2} .bento > .tile.c-loc.loc-center{order:3;grid-column:span 4} .c-li{order:4} .c-cv{order:5}
+  .c-gh{order:1} .c-mail{order:2} .bento > .tile.c-loc.loc-center{order:3;grid-column:span 2} .c-li{order:4} .c-cv{order:5}
   .hola-borde{font-size:var(--anillo,clamp(15px,1.7vw,22px))}
   .tile.c-hello{padding:calc(6px + 1.62 * var(--anillo,clamp(15px,1.7vw,22px)))}
   @media(min-width:601px){main{max-width:none;padding-top:clamp(32px,5vh,52px);padding-bottom:clamp(32px,5vh,52px)}}   /* arriba y abajo el mismo margen (la fila que asoma en el margen se desvanece: ver VENTANA) */
@@ -564,6 +567,15 @@
         </div>
         <div class="proj-desc" data-es="App para un club de cine entre amigos" data-en="App for a movie club with friends">App para un club de cine entre amigos</div>
         <div class="proj-info" hidden><p class="pi-desc" data-es="App para un club de cine entre amigos: cada uno carga las pelis que quiere ver, una ruleta sortea cuál toca (la suerte se reparte por persona, no por peli) y después todos le ponen estrellas y dejan su opinión. Está pensada como un juego de mesa, con lunares del color que elige cada uno." data-en="App for a movie club with friends: everyone adds the movies they want to watch, a roulette picks the next one (luck is shared per person, not per movie) and then everyone rates it with stars and leaves a review. It's designed like a board game, with polka dots in each person's color.">App para un club de cine entre amigos: cada uno carga las pelis que quiere ver, una ruleta sortea cuál toca (la suerte se reparte por persona, no por peli) y después todos le ponen estrellas y dejan su opinión. Está pensada como un juego de mesa, con lunares del color que elige cada uno.</p><ul class="pi-datos"><li data-es="Ruleta" data-en="Roulette">Ruleta</li><li data-es="Estrellas y opiniones" data-en="Stars and reviews">Estrellas y opiniones</li><li data-es="Un color por persona" data-en="A color per person">Un color por persona</li></ul><span class="pi-ir" data-es="Abrir la app" data-en="Open the app">Abrir la app</span></div>
+      </a>
+      <!-- INFINITOGRAMA (juego) -->
+      <a class="tile c-infini col2 foto proj" href="https://valentinopais.github.io/INFINITOGRAMA/" target="_blank" rel="noopener" data-link="INFINITOGRAMA">
+        <span class="ph" aria-hidden="true"></span>
+        <div class="proj-head">
+          <div class="t-h">Infinitograma</div>
+        </div>
+        <div class="proj-desc" data-es="Un crucigrama que no se termina" data-en="A crossword that never ends">Un crucigrama que no se termina</div>
+        <div class="proj-info" hidden><p class="pi-desc" data-es="Un crucigrama que no se termina: crece desde el centro de la pantalla y da la vuelta sobre sí mismo. Cada palabra que resolvés suma estrellas, y con las estrellas elegís colores e íconos nuevos en la tienda. Guarda tu avance y se juega con el teclado o en el celu." data-en="A crossword that never ends: it grows from the center of the screen and wraps around itself. Every word you solve earns stars, and you spend them in the shop on new colors and icons. It saves your progress and plays with a keyboard or on your phone.">Un crucigrama que no se termina: crece desde el centro de la pantalla y da la vuelta sobre sí mismo. Cada palabra que resolvés suma estrellas, y con las estrellas elegís colores e íconos nuevos en la tienda. Guarda tu avance y se juega con el teclado o en el celu.</p><ul class="pi-datos"><li data-es="Crucigrama infinito" data-en="Endless crossword">Crucigrama infinito</li><li data-es="Estrellas y tienda" data-en="Stars and shop">Estrellas y tienda</li><li data-es="Celu y compu" data-en="Phone and desktop">Celu y compu</li></ul><span class="pi-ir" data-es="Jugar" data-en="Play">Jugar</span></div>
       </a>
 
       <!-- TECNOLOGÍAS (escondida: para que vuelva a verse, sacale la clase "oculto") -->
@@ -777,7 +789,7 @@
   <script>
     // ---- Fotos "de borroso a nítido": cada foto aparece con un fundido sobre su miniatura borrosa apenas termina de bajar ----
     (function(){
-      [['.c-cine', 'datos/cineclub.jpg'], ['.c-lil', 'datos/sanguchito.jpg'], ['.c-simax', 'datos/simax.jpg'], ['.mateo-tile', 'datos/mateo.jpg'], ['.c-catari', 'datos/catari.jpg'], ['.maptile', 'datos/mapa.svg'], ['.avatar', 'datos/perfil.jpg']].forEach(function(f){
+      [['.c-cine', 'datos/cineclub.jpg'], ['.c-infini', 'datos/infinitograma.jpg'], ['.c-lil', 'datos/sanguchito.jpg'], ['.c-simax', 'datos/simax.jpg'], ['.mateo-tile', 'datos/mateo.jpg'], ['.c-catari', 'datos/catari.jpg'], ['.maptile', 'datos/mapa.svg'], ['.avatar', 'datos/perfil.jpg']].forEach(function(f){
         var el = document.querySelector(f[0]); if(!el) return;
         var im = new Image(), lista = function(){ el.classList.add('lista'); };
         if(im.decode){ im.src = f[1]; im.decode().then(lista, function(){}); }
