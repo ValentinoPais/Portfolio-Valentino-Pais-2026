@@ -390,8 +390,8 @@
   :is(.bento,.frente) > .tile.proj:is(.c-siacc,.c-display,.c-kanu).hov{background-color:var(--liso-hov)}
   /* CONTACTOS: sin la flechita */
   .bento > .tile .ext{display:none}
-  /* VENTANA (compu y tablet): las tarjetas que quedan del todo fuera de la ventana (asomando en el margen de arriba o de
-     abajo) se desvanecen, así los márgenes se ven vacíos. Al bajar o subir, cada fila aparece apenas entra. La clase la pone el JS */
+  /* VENTANA (compu y tablet): la fila de arriba que ya pasó (asomando en el margen de arriba) se desvanece; la de abajo
+     asoma desvanecida hacia el borde (ver VELO DE ABAJO). La clase la pone el JS */
   .bento > .tile.fuera{opacity:0;pointer-events:none}
   /* TOCAR Y MANTENER: tocar no pinta nada de celeste, no se puede seleccionar texto y mantener apretado no abre el menú
      de guardar o copiar (el menú lo frena el JS en las pantallas táctiles) */
@@ -494,6 +494,15 @@
     background-size:20px 20px;background-position:0 0,10px 10px;animation:puntos-deslizan 1.43s linear infinite;will-change:transform}
   @keyframes puntos-deslizan{to{transform:translate(20px,20px)}}
   @media(prefers-reduced-motion:reduce){.fondo-puntos{animation:none}}
+  /* VELO DE ABAJO (compu y tablet): la fila de abajo asoma en el margen y se desvanece hacia el borde, así se ve que hay
+     más para bajar. Es una franja del mismo fondo (con los puntitos sincronizados) que va de transparente a opaca; no
+     toca las tarjetas, así el scroll no redibuja nada. Su alto (el margen de abajo) lo pone el JS de la ventana */
+  .velo-abajo{position:fixed;left:0;right:0;bottom:0;z-index:50;height:var(--velo,0px);overflow:hidden;pointer-events:none;
+    -webkit-mask-image:linear-gradient(to bottom,transparent,#000 92%);mask-image:linear-gradient(to bottom,transparent,#000 92%)}
+  .velo-abajo > i{position:absolute;left:-40px;right:-40px;bottom:-40px;height:calc(100vh + 80px);background-color:#131417;
+    background-image:radial-gradient(circle,#1d1f23 2.4px,rgba(29,31,35,0) 3.2px),radial-gradient(circle,#1d1f23 2.4px,rgba(29,31,35,0) 3.2px);
+    background-size:20px 20px;background-position:0 0,10px 10px;animation:puntos-deslizan 1.43s linear infinite;will-change:transform}
+  @media(prefers-reduced-motion:reduce){.velo-abajo > i{animation:none}}
   /* ATRÁS, cada carta es de un color liso: el que más aparece en su portada. Con las fotos lo calcula el JS apenas bajan
      (si cambiás una foto, cambia solo); estos --dorso son los de las fotos de ahora, por si no se puede calcular.
      En las que no tienen foto es su color de base */
@@ -534,6 +543,7 @@
 </head>
 <body>
   <div class="fondo-puntos" aria-hidden="true"></div>
+  <div class="velo-abajo" aria-hidden="true"><i></i></div>
   <main id="top">
     <div class="bento">
 
@@ -1262,8 +1272,8 @@
       window.addEventListener('resize', acomodar); acomodar();
     })();
 
-    // ---- Ventana: en compu y tablet, lo que queda del todo fuera de la ventana (en los márgenes de arriba y abajo) se
-    //      desvanece; apenas una fila entra a la ventana, vuelve a verse ----
+    // ---- Ventana: en compu y tablet, la fila que ya pasó por arriba se desvanece; la de abajo asoma en el margen, con el
+    //      velo que la desvanece hacia el borde (así se ve que hay más) ----
     (function(){
       const bento = document.querySelector('.bento'), main = document.querySelector('main');
       if(!bento || !main) return;
@@ -1273,12 +1283,13 @@
         marcas = [...bento.querySelectorAll(':scope > .tile')].filter(t => t.offsetParent).map(t => ({ t, a: base + t.offsetTop, b: base + t.offsetTop + t.offsetHeight }));
         celu = !window.matchMedia('(min-width: 601px)').matches; arriba = parseFloat(cs.paddingTop) || 0; abajo = parseFloat(cs.paddingBottom) || 0; vh = window.innerHeight;
         if(celu) marcas.forEach(({ t }) => t.classList.remove('fuera'));
+        document.documentElement.style.setProperty('--velo', celu ? '0px' : abajo.toFixed(1) + 'px');   // el velo cubre el margen de abajo
       }
       function ver(){
         cuadro = 0;
         if(celu) return;                                                  // en el celu no hay ventana: el scroll no hace trabajo de más
         const y = window.scrollY;
-        marcas.forEach(({ t, a, b }) => t.classList.toggle('fuera', b < y + arriba - 1 || a > y + vh - abajo + 1));
+        marcas.forEach(({ t, b }) => t.classList.toggle('fuera', b < y + arriba - 1));
       }
       function pedir(){ if(!cuadro) cuadro = requestAnimationFrame(ver); }
       medir(); ver();
@@ -2227,6 +2238,20 @@ void main() {
       };
       const mo = new MutationObserver(revisar);
       ventanas.forEach(v => mo.observe(v, { attributes: true, attributeFilter: ['class'] }));
+    })();
+
+    // ---- Los puntitos del velo de abajo se mueven en sincronía con los del fondo ----
+    (function(){
+      const base = document.querySelector('.fondo-puntos'), capa = document.querySelector('.velo-abajo > i');
+      if(!base || !capa || !base.getAnimations) return;
+      function igualar(){
+        const a = base.getAnimations()[0];
+        if(!a || a.startTime == null) return;
+        capa.getAnimations().forEach(b => { b.startTime = a.startTime; });
+      }
+      Promise.all([...base.getAnimations(), ...capa.getAnimations()].map(a => a.ready)).then(igualar).catch(() => {});
+      window.addEventListener('load', igualar);
+      document.addEventListener('visibilitychange', () => { if(!document.hidden) igualar(); });
     })();
 
     // ---- Mantener apretado: en pantallas táctiles no abre el menú de guardar, copiar o abrir en otra pestaña ----
