@@ -33,12 +33,20 @@
     try{ if(window.clarity) clarity('event', evento); }catch(e){}
   };
 </script>
+<!-- ENTRADA: las tarjetas arrancan escondidas y aparecen una a una con un "pop" (lo hace el JS del final).
+     Si algo falla se muestran igual a los 2,5 s; con "reducir movimiento" no se esconden -->
+<script>
+  if(window.matchMedia && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.animate){
+    document.documentElement.classList.add('entrando');
+    setTimeout(function(){ document.documentElement.classList.remove('entrando'); }, 2500);
+  }
+</script>
 <title data-es="Valentino Pais · Trabajos" data-en="Valentino Pais · Work">Valentino Pais · Trabajos</title>
 <!-- favicon "bento" (el SVG lo usan los navegadores nuevos; el .ico es para los viejos; el png es el ícono del celu al guardar la página) -->
 <link rel="icon" href="favicon.ico" sizes="32x32" />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-<meta name="theme-color" content="#0d1117" />
+<meta name="theme-color" content="#131417" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
@@ -51,7 +59,7 @@
 <noscript><style>.foto::after,.maptile .mapframe,.avatar::after{opacity:1!important}</style></noscript>
 <style>
   :root{
-    --bg:#0d1117;   /* mismo color que la topbar */
+    --bg:#0d1117;
     --text:#e6edf3;
     --dim:#8b949e;
     --faint:#6e7681;
@@ -63,30 +71,23 @@
   a{color:inherit;text-decoration:none}
   body{background:var(--bg);color:var(--text);font-family:'Outfit',system-ui,sans-serif;min-height:100vh}
 
-  /* STICKY TITLE */
-  .topbar{position:sticky;top:0;z-index:50;width:100%;background:rgba(13,17,23,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);cursor:pointer}
-  .topbar-inner{max-width:1040px;margin:0 auto;padding:18px 28px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px;letter-spacing:-.02em}
-  .topbar .nm{font-size:clamp(1rem,3vw,1.7rem);font-weight:800}
-  .topbar .role{font-size:clamp(1rem,3vw,1.7rem);color:var(--dim);font-weight:600}
-
-  main{max-width:1040px;margin:0 auto;padding:24px 28px 90px}
+  main{max-width:1040px;margin:0 auto;padding:28px 28px 90px}
 
   /* BENTO GRID */
   .bento{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;grid-auto-flow:dense}
-  .tile{position:relative;border-radius:20px;padding:22px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;color:#fff;transition:scale .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s,filter .2s,opacity .3s;aspect-ratio:1}
-  /* hover estilo "card de Steam": se inclina en 3D siguiendo al mouse, crece un poco y le pega un brillo (JS al final) */
-  .tile{--rx:0deg;--ry:0deg;--gx:50%;--gy:50%;--sx:0px;--sy:14px;--glow:120,130,150}
-  /* sombra del hover: toma el color de cada tarjeta (sobre el fondo oscuro una sombra negra no se ve) */
-  .c-hello{--glow:90,82,201}.c-stack{--glow:163,113,247}.c-eng{--glow:43,183,159}.c-simax{--glow:88,166,255}.mateo-tile{--glow:210,160,90}
-  .c-lil{--glow:150,120,255}.c-catari{--glow:90,150,230}.c-siacc{--glow:56,139,253}.c-display{--glow:30,184,208}.c-kanu{--glow:86,211,100}.c-gh{--glow:46,160,67}
-  .c-mail{--glow:234,67,53}.c-li{--glow:10,102,194}.c-cv{--glow:240,136,62}.c-loc{--glow:140,150,170}
-  .tile::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity .35s ease;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,.22),rgba(255,255,255,.06) 32%,rgba(255,255,255,0) 62%)}
+  .tile{position:relative;border-radius:20px;padding:22px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;color:#fff;transition:scale .45s cubic-bezier(.2,.8,.2,1),filter .2s,opacity .3s;aspect-ratio:1}
+  /* hover estilo "card de Steam": se inclina en 3D siguiendo al mouse y crece un poco (JS al final) */
+  .tile{--aro:0 0 0 2px #000;box-shadow:var(--aro)}   /* bordecito negro (la sombra dura negra se sacó) */   /* onda cartoon: bordecito negro y sombra dura negra */
+  /* mientras flota con el mouse, la sombra dura la dibuja .piso, que se queda quieta en el piso: la tarjeta sube y se inclina encima (JS al final) */
+  .bento{position:relative}
+  .bento > .tile.flota{box-shadow:0 0 0 2px #000}
+  .piso{visibility:hidden}   /* ya no hay sombra negra en el piso */
+  .piso{position:absolute;left:0;top:0;display:none;background:#000;pointer-events:none;transform:translate(4px,5px)}
   .tile.arriba{z-index:10}   /* la que está en hover (o volviendo a su lugar) queda por encima de las vecinas */
-  .tile.hov{box-shadow:var(--sx) var(--sy) 38px -10px rgba(var(--glow),.5),0 10px 28px -14px rgba(0,0,0,.8);transition:box-shadow .15s ease-out,filter .2s,opacity .3s}
-  .tile.hov::before{opacity:1}
   @media(hover:none){a.tile:active{scale:.97;transition:scale .1s}}
   .col2{grid-column:span 2;aspect-ratio:auto}
   .tile.oculto{display:none}   /* tarjetas guardadas pero escondidas: para mostrarlas, sacales la clase "oculto" */
+  .entrando .bento > .tile{opacity:0}   /* mientras arranca la entrada (ver ENTRADA en el <head>) */
   .loc-center{grid-column:2 / span 2}
   @media(max-width:860px){.loc-center{grid-column:1 / -1}}
   .tile>*{position:relative;z-index:2}
@@ -97,40 +98,75 @@
   .ext{position:absolute;top:16px;right:16px;opacity:.6;z-index:3}
   .ext svg{width:18px;height:18px}
   .proj-desc{font-size:.82rem;line-height:1.42;opacity:.88;margin-top:12px}
-  /* texto justificado: cada línea va de borde a borde y las palabras largas se cortan con guion (hyphens usa el idioma de <html lang>).
-     La última línea queda a la izquierda, como en cualquier texto justificado; text-wrap:pretty evita que quede una palabra sola al final */
-  .proj-desc{text-align:justify;-webkit-hyphens:auto;hyphens:auto;text-wrap:pretty}
-  /* tarjetas de proyectos: título y bajada arriba a la izquierda, link abajo (todas iguales) */
-  .proj-head{padding-right:26px}
+  /* en los proyectos el título va arriba a la izquierda y la descripción abajo, alineada a la derecha;
+     text-wrap:pretty evita que quede una palabra sola en el último renglón */
+  .proj-desc{text-align:right;text-wrap:pretty}
+  /* proyectos: carátula simple (título arriba y una línea abajo); al tocarla se abre la ventana PROYECTO con más información */
+  .bento > a.tile:not([href]){cursor:pointer}   /* proyectos y currículum: con JS son botones que abren su ventana */
   .bento{container-type:inline-size}
-  .proj.col2,.c-hello{min-height:calc((100cqw - 42px) / 4)}   /* las anchas miden de alto lo mismo que un cuadrado */
-  @media(max-width:860px){.proj.col2,.c-hello{min-height:calc((100cqw - 14px) / 2)}}
+  .proj.col2,.tile.c-hello{min-height:calc((100cqw - 42px) / 4)}   /* las anchas miden de alto lo mismo que un cuadrado */
+  @media(max-width:860px){.proj.col2,.tile.c-hello{min-height:calc((100cqw - 14px) / 2)}}
   @media(max-width:600px){.proj{grid-column:span 2;aspect-ratio:auto;min-height:calc((100cqw - 11px) / 2)}}   /* en celular todos los proyectos van a lo ancho */
   .proj-head .t-dates{margin-top:5px}
   .link-hl{color:#fff;text-decoration:underline;text-underline-offset:2px;font-weight:600}
   .glifo{opacity:.55}   /* letras sueltas del efecto al cambiar de idioma */
 
-  /* hello world */
-  .hello-world{white-space:nowrap}
-  .hello-world .star{box-sizing:content-box;display:inline-block;width:.86em;height:.86em;padding:7px;margin:-7px -7px -7px 2px;vertical-align:-.1em;color:#f5c518;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;will-change:transform}
-  .hello-world .star svg{display:block;width:100%;height:100%;fill:currentColor}
-  .hello-world .star:focus{outline:none}
-  .hello-world .star:focus-visible{outline:2px solid rgba(255,255,255,.75);outline-offset:-2px;border-radius:50%}
+  /* HOLA MUNDO: la tarjeta va inclinada; "HOLA!HOLA!..." (en inglés "HELLO!") recorre todo su borde de adentro sin parar,
+     como un bordecito que se mueve (lo arma el JS); el texto va en el medio, con lugar alrededor para que no lo pise.
+     La estrellita sola, pegada a la esquina de abajo a la derecha y siempre por encima */
+  .tile.c-hello{rotate:-2deg;overflow:visible;justify-content:center;padding:clamp(26px,calc(15px + 1.22vw),31px);cursor:pointer}   /* en su lugar y a su tamaño, girada sobre su centro (puede pisar a las vecinas) */
+  .tile.c-hello,.tile.c-hello.arriba{z-index:20}
+  /* adentro, una frase corta bien grande (el JS la agranda hasta donde entra) con la palabra clave resaltada; al tocarla, la ventana */
+  .hola-frase{padding:0 4px;text-align:center;font-weight:800;font-size:40px;line-height:1;letter-spacing:-.025em;text-wrap:balance;color:#fff}
+  .hola-frase em{font-style:normal;display:inline-block;margin:.05em 0;padding:.04em .16em .02em;border-radius:.14em;background:#ffd43b;color:#111;box-shadow:.06em .08em 0 #000}
+  .hola-borde{position:absolute;inset:0;z-index:1;pointer-events:none;font-size:clamp(15px,1.7vw,22px)}
+  .hola-borde svg{display:block;width:100%;height:100%;overflow:visible}
+  .hola-borde text{fill:#fff;font-family:'Outfit',system-ui,sans-serif;font-weight:800}
+  .hola-sello{position:absolute;right:-8px;bottom:-8px;z-index:5;line-height:0;filter:drop-shadow(3px 4px 0 #000)}   /* la sombra la proyecta el sello, que no gira: queda siempre abajo aunque la estrella dé vueltas */
+  .hola-sello .star{box-sizing:content-box;display:block;width:30px;height:30px;padding:10px;margin:-10px;color:#f5c518;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;will-change:transform}
+  .hola-sello .star svg{display:block;width:100%;height:100%;fill:currentColor;stroke:#000;stroke-width:2.2;stroke-linejoin:round;paint-order:stroke}
+  .hola-sello .star:focus{outline:none}
+  .hola-sello .star:focus-visible{outline:2px solid rgba(255,255,255,.75);outline-offset:-2px;border-radius:50%}
   /* estrellitas que salen al tocar la estrella (las crea el JS y se borran solas) */
   .estrellas-fx{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
   .fx-star{position:absolute;display:block;will-change:transform,opacity,filter}
   .fx-star svg{display:block;width:100%;height:100%;fill:currentColor}
   .fx-star:not(.fx-estela) svg{filter:drop-shadow(0 0 4px rgba(245,197,24,.8))}
-  .hello-world .jump{display:inline-block}
-  .hello-world.go .jump{animation:jump .55s ease-in-out both}
-  @keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+
+  /* CARTAS: cada tarjeta es como una carta. Al tocarla se levanta, se da vuelta de derecha a izquierda y queda grande en el
+     medio, con el fondo difuminado y oscuro; atrás tiene la información. Al cerrarla hace lo mismo al revés (lo mueve el JS).
+     La carta grande tiene forma de carta (proporción áurea) y la de bienvenida queda inclinada; en el celu se paran, así entran grandes.
+     Si lo de atrás no entra, el JS achica un poco las letras (--f) */
+  .mesa.modal-overlay{display:block;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;transition:none}
+  .mesa-fondo{position:absolute;inset:0;background:rgba(3,6,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0}
+  .mesa-sombra{position:fixed;left:0;top:0;background:#000;pointer-events:none;visibility:hidden}   /* su sombra dura, en el piso: no gira con la carta */
+  .carta{position:fixed;left:0;top:0;-webkit-transform-style:preserve-3d;transform-style:preserve-3d}
+  .carta .cara{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+  .carta .frente > .tile{position:absolute;left:0;top:0;margin:0;transform-origin:0 0}
+  .carta .dorso{transform:rotateY(180deg);overflow:hidden;border-radius:var(--radio,20px);box-shadow:0 0 0 calc(2px * var(--s,1)) #000;background:#0d1117;color:#fff;text-align:left;container-type:size}
+  .carta .dorso::before{content:"";position:absolute;inset:-40px;background:var(--img,none);filter:blur(8px) brightness(.72) saturate(1.1)}
+  .carta .dorso::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,11,17,.9) 0%,rgba(8,11,17,.74) 32%,rgba(8,11,17,.4) 62%,rgba(8,11,17,.86) 100%)}
+  .carta .dorso.es-hola::before,.carta .dorso.es-hola::after{content:none}
+  .dorso-caja{position:absolute;left:50%;top:50%;z-index:1;display:flex;flex-direction:column;gap:calc(var(--f,1) * clamp(9px,3cqmin,24px));padding:clamp(20px,6.5cqmin,46px);transform:translate(-50%,-50%) rotate(var(--giro,0deg))}
+  .dorso-caja > :not(.hola-borde){position:relative;z-index:2}
+  .dc-cabeza{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+  .dc-titulo{margin:0;font-size:calc(var(--f,1) * clamp(24px,8.5cqmin,60px));font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#fff}
+  .dc-desc{margin:0;font-size:calc(var(--f,1) * clamp(14px,4.6cqmin,28px));line-height:1.45;max-width:34em;text-wrap:pretty;opacity:.92}
+  .dc-pie{margin-top:auto;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 16px}
+  .dc-datos{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+  .dc-datos li{font-size:calc(var(--f,1) * clamp(12px,3.1cqmin,19px));line-height:1.2;padding:.45em .85em;border-radius:999px;border:1.5px solid rgba(255,255,255,.5);background:rgba(0,0,0,.25)}
+  .dc-ir{display:inline-flex;align-items:center;gap:.5em;padding:.7em 1.15em;border-radius:999px;background:#ffd43b;color:#111;font-weight:700;font-size:calc(var(--f,1) * clamp(13px,3.6cqmin,21px));line-height:1.1;text-decoration:none;white-space:nowrap;box-shadow:0 0 0 2px #000,3px 4px 0 #000}
+  .dc-ir svg{width:1.1em;height:1.1em;flex:none}
+  .dc-ir:hover{background:#ffe066}
+  .dc-cerrar{flex:none;display:grid;place-items:center;width:clamp(34px,7.5cqmin,54px);height:clamp(34px,7.5cqmin,54px);margin:-4px -4px 0 0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font:inherit;font-size:clamp(20px,4.4cqmin,32px);line-height:1;cursor:pointer;box-shadow:0 0 0 2px #000}
+  .dc-cerrar:hover{background:rgba(0,0,0,.55)}
 
   /* github matrix */
   .matrix{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
   .c-gh .matrix{z-index:0}
 
   /* colors */
-  .c-hello{background:linear-gradient(135deg,#434190,#5a52c9)}
+  .c-hello{background:linear-gradient(135deg,#c62828,#ef4444)}
   .c-stack{background:linear-gradient(160deg,#8957e5,#a371f7);justify-content:center;align-items:center;text-align:center;gap:14px}
   .c-stack .t-h{width:100%}
   .c-eng{background:linear-gradient(150deg,#1f9b87,#2bb79f);align-items:center;justify-content:center;text-align:center;gap:14px}
@@ -139,6 +175,7 @@
   .c-siacc{background:linear-gradient(150deg,#1f6feb,#388bfd)}
   .c-display{background:linear-gradient(150deg,#0e7490,#1eb8d0)}
   .c-kanu{background:linear-gradient(150deg,#2da44e,#56d364)}
+  .c-cine{--velo:linear-gradient(180deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,0) 50%),linear-gradient(0deg,rgba(8,11,17,.85) 0%,rgba(8,11,17,0) 55%),linear-gradient(90deg,rgba(8,11,17,.92),rgba(8,11,17,.45));--foto:var(--velo),url('datos/cineclub.jpg') center top/cover no-repeat}
   .mateo-tile{--velo:linear-gradient(180deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,0) 50%),linear-gradient(0deg,rgba(8,11,17,.85) 0%,rgba(8,11,17,0) 55%),linear-gradient(90deg,rgba(8,11,17,.92),rgba(8,11,17,.4));--foto:var(--velo),url('datos/mateo.jpg') center/cover no-repeat}
   .c-catari{--velo:linear-gradient(180deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,0) 50%),linear-gradient(0deg,rgba(8,11,17,.85) 0%,rgba(8,11,17,0) 55%),linear-gradient(90deg,rgba(8,11,17,.88) 0%,rgba(8,11,17,.6) 40%,rgba(8,11,17,.2) 100%);--foto:var(--velo),url('datos/catari.jpg') right center/cover no-repeat}
   /* tarjetas con foto (Simax, Mateo, Catari): la foto va en una capa aparte apenas desenfocada, así el texto queda nítido.
@@ -150,13 +187,38 @@
   .tile > .ph{position:absolute;inset:-30px;z-index:0;pointer-events:none;filter:blur(14px)}
   .c-simax > .ph{background:var(--velo),url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAAMABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDrotH0gtxGu8noJW6/TNB8P6Sh3C1cnrw7/wCNa0fI+hx1p20c8nk561Tk3uyFFLYy00PT1lG21OOpbzG4PpjNFahGMn26UUrh7OHZH//Z) center top/cover no-repeat}
   .mateo-tile > .ph{background:var(--velo),url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAAMABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDg54JYdodCrEck9KmeF1ZAVcQSkmMY547fnittrCFtEvbyQvJKNm0MflUtjJA9eaqaYZL25t45ZXCxYjULxwev40lJWuaShaVkUoLUPYyzMlwXALLsC7cevPJ96KdqwOn6pNbQuxSFsIW5PI5/nRUpyJtE/9k=) center/cover no-repeat}
+  .c-cine > .ph{background:var(--velo),url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAUACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDXf/hIk/1f2Z/mH3gOnf05p7SeIgpMVlFLhTj5QMn04etesy4/t0XLm2fTBb7vlEkLM+Pc+tfP0akJytNJHbOLitGxhutdjVTLpYGcbvlYBf1OajTVtT8otLo7qwP3AWyfx2kVPajXGuUN6+mm3BO4QxMr+2Ca06K0qMZWjFP7/wDMIKTV2woooriNgooooA//2Q==) center top/cover no-repeat}
   .c-catari > .ph{background:var(--velo),url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAAKABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDRksENuCFAGcAg/wAxWRdhFuFihAA3YLAjng+tas7HzByelc1MTuj5P3v6GuurNxjoc1OKk9TbshDPcPbSxDzVXI5x+Y/yKKq6GT/aUZyc7SPwxRShUdtQnBX0P//Z) right center/cover no-repeat}
   .c-lil > .ph{background:var(--velo),url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAAMABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDDWPTpfMkuU2t1+UkHP0rOWK0VYiXkD+XmQSDGGz249K2vD+lWN3p/m3FssjeXu5J65b39hUI0uz/soSmEF1iL5J6ksBz7VmpI0cbKxfW08ORsqStAQF+ZxcN1xnp+lFWBoumxbo/sUT4jV8sCTkrRS9qkN029j//Z) center top/cover no-repeat}
   .avatar::before{content:"";position:absolute;inset:-8px;background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAAMAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3coTcpG0jRptymyQIS3PXPX+VPEJKKXwWwMkdCaytMkbXb6dbslRbuEURHblT1B9aZBrVyxmUpFiOVkX5SOAeO9Nbsb2R/9k=) center/cover no-repeat;filter:blur(6px)}
   .avatar::after{content:"";position:absolute;inset:0;background:url('datos/perfil.jpg') center/cover no-repeat}
   .foto::after,.maptile .mapframe,.avatar::after{opacity:0;transition:opacity .8s ease}
   .foto.lista::after,.maptile.lista .mapframe,.avatar.lista::after{opacity:1}
-  .c-gh{background:#080b11;border:1px solid var(--border)}
+  /* PROYECTOS: el fondo (la foto, o un dibujo grande en los que no tienen) va un poco difuminado y oscuro; al pasar el mouse
+     (o al llegar con el teclado) se aclara y se ve nítido, con un degradé oscuro arriba y abajo para que el texto se siga leyendo.
+     La imagen va en ::after y lo oscuro en ::before; las --o son cuánto oscurece arriba, en el medio y abajo (se animan solas).
+     La cabecera de la ventana usa las reglas de .foto de más arriba, así que ahí la foto sigue igual */
+  @property --o1{syntax:'<number>';inherits:false;initial-value:.6}
+  @property --o2{syntax:'<number>';inherits:false;initial-value:.6}
+  @property --o3{syntax:'<number>';inherits:false;initial-value:.6}
+  @property --o4{syntax:'<number>';inherits:false;initial-value:.6}
+  .c-lil{--img:url('datos/sanguchito.jpg') center top/cover no-repeat}
+  .c-simax{--img:url('datos/simax.jpg') center top/cover no-repeat;--extra:.22}   /* la foto es casi blanca: un poco más oscura */
+  .mateo-tile{--img:url('datos/mateo.jpg') center/cover no-repeat}
+  .c-catari{--img:url('datos/catari.jpg') center/cover no-repeat}
+  .c-siacc{--img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 28 28'%3E%3Cg transform='rotate(-12 12 12)' fill='none' stroke='rgba(255,255,255,.38)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20.5h18'/%3E%3Cpath d='M15.5 4.5l4 4L9 19l-5 1 1-5z'/%3E%3C/g%3E%3C/svg%3E") right -6% center/auto 130% no-repeat,linear-gradient(150deg,#1f6feb,#388bfd)}
+  .c-display{--img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 28 28'%3E%3Cg transform='rotate(-12 12 12)' fill='none' stroke='rgba(255,255,255,.38)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='2'/%3E%3Cpath d='M8 20h8M12 16v4'/%3E%3Cpath d='M6.5 12.5l3-3 2 2 4-4 2.5 2.5'/%3E%3C/g%3E%3C/svg%3E") right -6% center/auto 130% no-repeat,linear-gradient(150deg,#0e7490,#1eb8d0)}
+  .c-cine{--img:url('datos/cineclub.jpg') center top/cover no-repeat}
+  .c-kanu{--img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 28 28'%3E%3Cg transform='rotate(-12 12 12)' fill='none' stroke='rgba(255,255,255,.38)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V5.5l11-2V16'/%3E%3Ccircle cx='6.5' cy='18' r='2.5'/%3E%3Ccircle cx='17.5' cy='16' r='2.5'/%3E%3C/g%3E%3C/svg%3E") right -6% center/auto 130% no-repeat,linear-gradient(150deg,#2da44e,#56d364)}
+  :is(.bento,.frente) > .tile.proj::after{content:"";position:absolute;inset:-16px;z-index:0;pointer-events:none;background:var(--img);filter:blur(4px) brightness(.85);transition:opacity .8s ease,filter .5s ease}
+  :is(.bento,.frente) > .tile.proj::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    --o1:calc(.6 + var(--extra,0));--o2:calc(.6 + var(--extra,0));--o3:calc(.6 + var(--extra,0));--o4:calc(.6 + var(--extra,0));
+    background:linear-gradient(180deg,rgba(8,11,17,var(--o1)) 0%,rgba(8,11,17,var(--o2)) 38%,rgba(8,11,17,var(--o3)) 62%,rgba(8,11,17,var(--o4)) 100%);
+    transition:--o1 .5s ease,--o2 .5s ease,--o3 .5s ease,--o4 .5s ease}
+  :is(.bento,.frente) > .tile.proj.hov::after,:is(.bento,.frente) > .tile.proj:focus-visible::after,.bento > .tile.proj.recien::after{filter:blur(1.5px) brightness(1)}
+  :is(.bento,.frente) > .tile.proj.hov::before,:is(.bento,.frente) > .tile.proj:focus-visible::before,.bento > .tile.proj.recien::before{--o1:calc(.7 + var(--extra,0));--o2:calc(.1 + var(--extra,0));--o3:calc(.15 + var(--extra,0));--o4:calc(.88 + var(--extra,0))}
+  @media(prefers-reduced-motion:reduce){:is(.bento,.frente) > .tile.proj::after,:is(.bento,.frente) > .tile.proj::before{transition:none}}
+  .c-gh{background:#080b11}
   .c-mail{background:linear-gradient(150deg,#c5221f,#ea4335)}
   .c-li{background:linear-gradient(150deg,#004182,#0a66c2)}
   .c-cv{background:linear-gradient(150deg,#bc4c00,#f0883e)}
@@ -208,18 +270,15 @@
 
   /* language toggle */
   /* botones flotantes de abajo: idioma (izquierda) y WhatsApp (derecha), dos circulitos iguales */
-  .langpick,.wsp{--gx:50%;--gy:50%;--glow:88,166,255;position:fixed;bottom:16px;z-index:80;width:46px;height:46px;border-radius:50%;box-shadow:0 4px 10px rgba(0,0,0,.35);transition:box-shadow .25s ease,scale .15s ease}
-  .wsp{--glow:37,211,102}
-  /* hover como el de las tarjetas: se inclinan hacia el mouse (lo mueve el JS), con un brillo que sigue al cursor
-     y una sombra del color del botón; el teléfono de WhatsApp además "suena" */
-  .langpick::before,.wsp::before{content:"";position:absolute;inset:0;z-index:2;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s ease;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,.32),rgba(255,255,255,0) 62%)}
-  .langpick.hov::before,.wsp.hov::before{opacity:1}
-  .langpick.hov,.wsp.hov{box-shadow:0 8px 18px -4px rgba(var(--glow),.6),0 4px 10px rgba(0,0,0,.35)}
+  .langpick,.wsp{position:fixed;bottom:16px;z-index:80;width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 2px #000,3px 4px 0 #000;transition:scale .15s ease}
+  /* hover como el de las tarjetas: se inclinan hacia el mouse y su sombra se queda quieta en el piso (lo mueve el JS); el teléfono de WhatsApp además "suena" */
+  .langpick.flota,.wsp.flota{box-shadow:0 0 0 2px #000}
+  .piso-boton{position:fixed;z-index:79;display:none;border-radius:50%;background:#000;pointer-events:none;transform:translate(3px,4px)}
   .langpick:active,.wsp:active{scale:.92}
   .wsp.hov svg{animation:timbre .7s ease-in-out}
   @keyframes timbre{0%,100%{transform:rotate(0)}15%{transform:rotate(-14deg)}30%{transform:rotate(12deg)}45%{transform:rotate(-9deg)}60%{transform:rotate(6deg)}75%{transform:rotate(-3deg)}}
   @media(prefers-reduced-motion:reduce){.wsp.hov svg{animation:none}}
-  .langpick{left:16px;display:grid;place-items:center;overflow:hidden;background:var(--surface);border:1px solid var(--border)}
+  .langpick{left:16px;display:grid;place-items:center;overflow:hidden;background:var(--surface);border:0}
   .langpick button{width:100%;height:100%;padding:0;background:transparent;color:var(--text);border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:.8rem;letter-spacing:.02em;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .langpick button:focus-visible{outline:2px solid var(--blue);outline-offset:-5px;border-radius:50%}
   /* botón de WhatsApp (abajo a la derecha): el número y el mensaje se cambian en datos/links.txt (WHATSAPP) */
@@ -240,8 +299,7 @@
   html{scrollbar-gutter:stable}
   html.trabada,html.trabada body{overflow:hidden}
   .modal{overscroll-behavior:contain}
-  .modal{position:relative;width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px 26px 26px;text-align:center;transform:translateY(12px) scale(.98);transition:transform .25s}
-  .modal-overlay.open .modal{transform:none}
+  .modal{position:relative;width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px 26px 26px;text-align:center}   /* al abrirse hace un "pop" (JS, en VENTANAS) */
   .modal-close{position:absolute;top:12px;right:14px;background:none;border:none;color:var(--dim);font-size:1.6rem;line-height:1;cursor:pointer;font-family:inherit}
   .modal-close:hover{color:var(--text)}
   .modal-ico{width:54px;height:54px;border-radius:15px;background:linear-gradient(150deg,#c5221f,#ea4335);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#fff}
@@ -254,10 +312,23 @@
   .copy-btn:hover{border-color:var(--blue);color:var(--blue)}
   .modal-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:11px;font-weight:600;font-size:.92rem;transition:all .2s;background:var(--blue);color:#04101f;border:1px solid var(--blue)}
   .modal-btn:hover{filter:brightness(1.08)}
+  /* ventana PROYECTO: arriba la foto o el color del trabajo con el título; abajo la descripción completa, datos clave y el link */
+  .modal.proyecto-modal{max-width:520px;max-height:100%;overflow-y:auto;padding:0;text-align:left}
+  .pm-cabeza{position:relative;overflow:hidden;display:flex;align-items:flex-end;min-height:150px;padding:24px 24px 18px;border-radius:19px 19px 0 0;color:#fff}
+  .pm-cabeza > *{position:relative;z-index:1}
+  .modal .pm-cabeza h3{margin:0;padding-right:40px;font-size:1.65rem;line-height:1.15;color:#fff}
+  .pm-cuerpo{display:flex;flex-direction:column;gap:16px;padding:20px 24px 24px}
+  .modal .pm-desc{margin:0;color:var(--text);font-size:.98rem;line-height:1.55}
+  .pm-datos{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+  .pm-datos li{padding:6px 12px;border-radius:999px;background:#1c2128;border:1px solid var(--border);font-size:.82rem;font-weight:600}
+  .modal-btn.pm-ir{align-self:flex-start;padding:11px 18px}
+  .modal-btn.pm-ir svg{width:16px;height:16px;flex:none}
+  .proyecto-modal .modal-close{z-index:2;top:12px;right:12px;width:36px;height:36px;border-radius:50%;background:rgba(13,17,23,.5);color:#fff;display:grid;place-items:center;padding:0;font-size:1.4rem}
+  .proyecto-modal .modal-close:hover{background:rgba(13,17,23,.75);color:#fff}
+  @media(max-width:600px){#proyectoModal{padding:14px}.pm-cabeza{min-height:120px}}
 
   /* cv modal (pdf viewer) */
-  .cv-modal{max-width:860px;width:100%;height:88vh;padding:0;text-align:left;display:flex;flex-direction:column;overflow:hidden;transform:translateY(12px) scale(.98)}
-  .modal-overlay.open .cv-modal{transform:none}
+  .cv-modal{max-width:860px;width:100%;height:88vh;padding:0;text-align:left;display:flex;flex-direction:column;overflow:hidden}
   .cv-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);flex:none}
   .cv-title{font-weight:700;font-size:1rem;letter-spacing:-.01em}
   .cv-head-actions{display:flex;align-items:center;gap:10px}
@@ -279,7 +350,7 @@
   }
   @media(max-width:600px){
     .bento{gap:11px}
-    .c-hello{grid-column:span 2;aspect-ratio:auto;min-height:calc((100cqw - 11px) / 2)}
+    .tile.c-hello{grid-column:span 2;aspect-ratio:auto;min-height:calc((100cqw - 11px) / 2)}
     /* Tecnologías e Inglés: dos cuadraditos lado a lado; todo adentro escala con el ancho de la pantalla (cqw) */
     .c-stack,.c-eng{padding:12px;gap:2.6cqw}
     .c-stack .t-h{font-size:5.2cqw}
@@ -291,23 +362,187 @@
     .play-btn svg{width:7cqw;height:7cqw}
     .bento>.tile.solo{width:calc(50% - 5.5px)}
   }
+
+  /* CARTAS: todas las tarjetas tienen forma de carta (proporción áurea), igual que cuando se abren. Las grandes (proyectos y
+     bienvenida) ocupan 2 columnas y 2 filas; las chicas (contactos), 1 y 1. El alto de cada fila lo calcula el JS (--fila) */
+  .bento{grid-auto-rows:var(--fila,150px)}
+  .bento > .tile{aspect-ratio:auto;min-height:0}
+  .bento > .tile:is(.proj,.c-hello,.c-loc){grid-column:span 2;grid-row:span 2}
+  /* la X de las ventanas y de las cartas: solo la X, blanca y gruesa */
+  .modal-close,.cv-close,.dc-cerrar,.proyecto-modal .modal-close{display:grid;place-items:center;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#fff;cursor:pointer;transition:opacity .15s,scale .15s}
+  .modal-close,.cv-close,.proyecto-modal .modal-close{width:30px;height:30px}
+  .dc-cerrar{width:clamp(28px,6cqmin,42px);height:clamp(28px,6cqmin,42px);margin:-2px -4px 0 0}
+  .modal-close svg,.cv-close svg,.dc-cerrar svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:4.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(1px 1.5px 0 rgba(0,0,0,.5))}
+  .modal-close:hover,.cv-close:hover,.dc-cerrar:hover,.proyecto-modal .modal-close:hover{color:#fff;background:none;scale:1.12}
+
+  /* la estrellita de la bienvenida es como un sticker en la esquina: con la carta dada vuelta se ve su revés */
+  .carta .sello-atras{position:absolute;right:calc(-8px * var(--s,1));bottom:calc(-8px * var(--s,1));z-index:3;display:none;width:calc(30px * var(--s,1));height:calc(30px * var(--s,1));pointer-events:none;
+    transform:rotateY(180deg) translateZ(-.5px);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+  .carta.es-hola .sello-atras{display:block}
+  .carta .sello-atras svg{display:block;width:100%;height:100%;fill:#f6e7a6;stroke:#000;stroke-width:2.2;stroke-linejoin:round;paint-order:stroke}
+  /* con el mouse sobre una tarjeta, el bordecito que queda cuando sube también muestra la manito */
+  .bento.con-hov{cursor:pointer}
+  /* SIACC, DISPLAY Y KANUSUR: fondo liso de un solo color, sin el dibujo grande de atrás ni el oscurecido (al pasar el mouse
+     se aclaran apenas). Atrás de la carta va el mismo color (--dorso, más abajo) */
+  .c-siacc{--liso:#1d5fd6;--liso-hov:#2a6cec} .c-display{--liso:#0e6f8a;--liso-hov:#13809f} .c-kanu{--liso:#1f7a3a;--liso-hov:#268c45}
+  :is(.bento,.frente) > .tile.proj:is(.c-siacc,.c-display,.c-kanu){background:var(--liso);transition:background-color .25s ease,scale .45s cubic-bezier(.2,.8,.2,1),filter .2s,opacity .3s}
+  :is(.bento,.frente) > .tile.proj:is(.c-siacc,.c-display,.c-kanu)::before,:is(.bento,.frente) > .tile.proj:is(.c-siacc,.c-display,.c-kanu)::after{content:none}
+  :is(.bento,.frente) > .tile.proj:is(.c-siacc,.c-display,.c-kanu).hov{background-color:var(--liso-hov)}
+  /* CONTACTOS: sin la flechita */
+  .bento > .tile .ext{display:none}
+  /* VENTANA (compu y tablet): las tarjetas que quedan del todo fuera de la ventana (asomando en el margen de arriba o de
+     abajo) se desvanecen, así los márgenes se ven vacíos. Al bajar o subir, cada fila aparece apenas entra. La clase la pone el JS */
+  .bento > .tile.fuera{opacity:0;pointer-events:none}
+  /* GOMITA: la barra de scroll nativa no se ve; en su lugar hay una pastillita que marca dónde estás, se estira con la
+     velocidad y se puede arrastrar (la arma el JS de la gomita). Va en color tinta; sobre fondos oscuros, en crema.
+     Se arma con tres piezas que solo se mueven con transform, así estirarse y deslizarse no redibuja nada */
+  html{scrollbar-width:none}
+  html::-webkit-scrollbar{display:none}
+  .gomita-caja{scrollbar-width:none}
+  .gomita-caja::-webkit-scrollbar{display:none}
+  .goma{--t:14px;--goma:#1B1B1B;--goma-sombra:rgba(27,27,27,.25);position:fixed;top:0;left:0;z-index:75;width:var(--t);height:var(--t);
+    opacity:0;pointer-events:none;cursor:grab;touch-action:none;transition:opacity .25s ease;will-change:transform;filter:drop-shadow(2px 2px 0 var(--goma-sombra))}
+  .goma.chica{--t:10px;position:absolute;z-index:3}
+  .goma.oscura{--goma:#F3E9D2;--goma-sombra:rgba(0,0,0,.6)}
+  .goma.activa{opacity:1;pointer-events:auto}
+  .goma::after{content:"";position:absolute;inset:-12px -14px}   /* para agarrarla: el área de toque es más grande que la pastilla */
+  .goma > i{position:absolute;left:0;width:100%;background:var(--goma);pointer-events:none;will-change:transform}
+  .goma > .goma-a{top:0;height:calc(var(--t) / 2);border-radius:calc(var(--t) / 2) calc(var(--t) / 2) 0 0}
+  .goma > .goma-b{top:calc(var(--t) / 2);height:calc(var(--t) / 2);border-radius:0 0 calc(var(--t) / 2) calc(var(--t) / 2)}
+  .goma > .goma-c{top:calc(var(--t) / 2 - .5px);height:1px;transform:scaleY(2)}
+  .goma.arrastrando,html.goma-arrastre,html.goma-arrastre *{cursor:grabbing !important}
+  html.goma-arrastre{-webkit-user-select:none;user-select:none}
+  /* si el navegador mueve animaciones con el scroll, la posición la lleva el CSS (sin estirón, pero nunca traba) */
+  .goma.guiada{animation:goma-run linear both}
+  @keyframes goma-run{from{transform:translateY(var(--y0,0px))}to{transform:translateY(var(--y1,0px))}}
+  /* BIENVENIDA (atrás): abajo a la izquierda las etiquetas y abajo a la derecha el botón de WhatsApp, redondo y solo con su
+     ícono (el texto queda para los lectores de pantalla) */
+  .dc-ir .ico-wsp{display:none}
+  .carta.es-hola .dc-pie{flex-wrap:nowrap;align-items:flex-end}
+  .carta.es-hola .dc-datos{flex:1 1 auto;min-width:0}
+  .carta.es-hola .dc-ir{position:relative;flex:none;width:calc(var(--f,1) * clamp(44px,9cqmin,64px));height:calc(var(--f,1) * clamp(44px,9cqmin,64px));padding:0;justify-content:center;
+    border-radius:50%;background:#25d366;color:#fff;box-shadow:0 0 0 2px #000,3px 4px 0 #000}
+  .carta.es-hola .dc-ir:hover{background:#34e27a}
+  .carta.es-hola .dc-ir > span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .carta.es-hola .dc-ir > svg:not(.ico-wsp){display:none}
+  .carta.es-hola .dc-ir .ico-wsp{display:block;width:56%;height:56%}
+  /* CONTACTOS: el ícono, el nombre y la flechita se achican junto con la tarjeta, así siempre entran (hasta 52px de ícono) */
+  .bento > .tile.brandtile{container-type:size;padding:8px;gap:min(14px,5cqh)}
+  .brandtile .brand-ico svg{width:min(52px,42cqh,46cqw);height:min(52px,42cqh,46cqw)}
+  .brandtile .brand-name{font-size:clamp(10px,13cqh,1.1rem);line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .brandtile .ext{top:min(16px,9cqh);right:min(16px,9cqw)}
+  .brandtile .ext svg{width:clamp(9px,15cqh,18px);height:clamp(9px,15cqh,18px)}
+  /* SIN LA CRUCECITA DE CERRAR: las cartas y las ventanas se cierran tocando afuera o con Esc. El botón sigue ahí, invisible,
+     para los lectores de pantalla. En el celu la ventana del currículum deja un margen arriba para poder tocar afuera */
+  .modal-close,.cv-close,.proyecto-modal .modal-close{position:absolute !important;width:1px !important;height:1px !important;padding:0 !important;margin:0 !important;
+    overflow:hidden !important;clip:rect(0 0 0 0) !important;clip-path:inset(50%) !important;white-space:nowrap !important;border:0 !important}
+  .carta:focus{outline:none}
+  @media(max-width:600px){#cvModal{padding:46px 10px 10px}#cvModal .cv-modal{height:100%;border-radius:14px;border:1px solid var(--border)}}
+  .bento > .tile.proj.sin-trans::after,.bento > .tile.proj.sin-trans::before{transition:none !important}
+  /* GRILLA: 3 tarjetas grandes por fila en la compu, 2 en tablet y 1 en el celu. El JS calcula el tamaño para que en la
+     pantalla entre una cantidad justa de filas: la última que se ve termina en el borde de abajo, con el mismo margen que
+     arriba, y los costados dejan lugar a los botones redondos. En compu y tablet, cuando dejás de bajar o subir, la página
+     se acomoda en la fila siguiente (lo hace el JS).
+     Al final van los contactos en un bloque de 2×2 y el mapa a lo ancho */
+  .bento{grid-template-columns:repeat(var(--cols,4),var(--col,1fr));justify-content:center}
+  .bento > .tile{min-height:0 !important;aspect-ratio:auto !important}
+  .c-gh{order:1} .c-mail{order:2} .bento > .tile.c-loc.loc-center{order:3;grid-column:span 4} .c-li{order:4} .c-cv{order:5}
+  .hola-borde{font-size:var(--anillo,clamp(15px,1.7vw,22px))}
+  .tile.c-hello{padding:calc(6px + 1.62 * var(--anillo,clamp(15px,1.7vw,22px)))}
+  @media(min-width:601px){main{max-width:none;padding-top:clamp(32px,5vh,52px);padding-bottom:clamp(32px,5vh,52px)}}   /* arriba y abajo el mismo margen (la fila que asoma en el margen se desvanece: ver VENTANA) */
+  @media(max-width:600px){
+    .c-gh,.c-mail,.c-li,.c-cv,.bento > .tile.c-loc.loc-center{order:1}
+    .bento > .tile.c-loc.loc-center{grid-column:span 2}
+  }
+  /* Textos cuadrados: van justificados y con corte de palabras. La última línea la decide el JS (regla del 70%): si llega
+     al 70% del ancho también se estira y el texto queda como un bloque; si es más corta queda con su alineación de siempre */
+  .cuadra{text-align:justify;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:6 3 2}
+  .proj-desc.cuadra{text-align:justify;text-align-last:right}
+  .modal p.cuadra{text-align:justify;text-align-last:center}
+  .cuadra.cuadra.lleno{text-align-last:justify}
+  .cuadra.midiendo{text-align-last:left !important}
+  /* más aire adentro de las tarjetas: en la de bienvenida, más lugar entre el HOLA! y la frase */
+  .tile.proj{padding:clamp(22px,2.1vw,30px)}
+  .tile.c-hello{padding:calc(6px + 1.62 * clamp(15px,1.7vw,22px))}
+  .dorso-caja{padding:clamp(26px,9cqmin,64px)}
+  /* atrás, la estrellita se ve de espaldas: negra, como su sombra (con un filito para que se distinga sobre el fondo oscuro) */
+  .carta .sello-atras svg{fill:#000;stroke:rgba(255,255,255,.26);stroke-width:1.6}
+  /* mientras una carta se cierra se puede tocar otra tarjeta; la que se cerraba termina sola, por debajo de la nueva */
+  .mesa.cerrando{pointer-events:none}
+  .carta.fantasma,.mesa-sombra.fantasma{pointer-events:none}
+  /* las dos caras de la carta no están en el mismo plano (un pelito de grosor): así la de atrás siempre tapa a la de adelante
+     y al revés, aunque el navegador no llegue a ocultar la cara que queda de espaldas. La estrella de atrás queda entre las dos */
+  .carta .frente{transform:translateZ(1px)}
+  .carta .dorso{transform:rotateY(180deg) translateZ(1px)}
+  .carta .frente *{will-change:auto !important}
+  /* FONDO: negro con puntitos apenas más claros que se deslizan en diagonal, como en la app Cineclub. Es una capa fija que
+     el navegador mueve solo (sin JS): no gasta batería ni se traba aunque la página esté ocupada. Con "reducir movimiento" queda quieto */
+  body{background:#131417}
+  .fondo-puntos{position:fixed;inset:-40px;z-index:-1;pointer-events:none;
+    background-image:radial-gradient(circle,#1d1f23 2.4px,rgba(29,31,35,0) 3.2px),radial-gradient(circle,#1d1f23 2.4px,rgba(29,31,35,0) 3.2px);
+    background-size:20px 20px;background-position:0 0,10px 10px;animation:puntos-deslizan 1.43s linear infinite;will-change:transform}
+  @keyframes puntos-deslizan{to{transform:translate(20px,20px)}}
+  @media(prefers-reduced-motion:reduce){.fondo-puntos{animation:none}}
+  /* ATRÁS, cada carta es de un color liso: el que más aparece en su portada. Con las fotos lo calcula el JS apenas bajan
+     (si cambiás una foto, cambia solo); estos --dorso son los de las fotos de ahora, por si no se puede calcular.
+     En las que no tienen foto es su color de base */
+  .carta .dorso::before,.carta .dorso::after{content:none}
+  .c-cine{--dorso:#fdd345} .c-lil{--dorso:#0d0e0c} .mateo-tile{--dorso:#0d0e10} .c-catari{--dorso:#686a6f} .c-simax{--dorso:#fafbfb}
+  .c-siacc{--dorso:#1d5fd6} .c-display{--dorso:#0e6f8a} .c-kanu{--dorso:#1f7a3a} .c-hello{--dorso:#da3636}
+  /* sobre colores claros, todo lo de adentro va oscuro; si el color es amarillo, el botón pasa a negro para que se vea */
+  .carta.claro .dorso,.carta.claro .dc-titulo{color:#111}
+  .carta.claro .dc-desc{opacity:1}
+  .carta.claro .dc-datos li{border-color:rgba(0,0,0,.55);background:rgba(255,255,255,.35);color:#111}
+  .carta.claro .dc-cerrar,.carta.claro .dc-cerrar:hover{color:#111}
+  .carta.claro .dc-cerrar svg{filter:none}
+  .carta.amarilla .dc-ir{background:#111;color:#fff}
+  .carta.amarilla .dc-ir:hover{background:#2b2b2b}
+  /* LA CARTA ABIERTA: la X arriba a la derecha, del lado contrario al título y con su mismo margen (la ubica el JS) */
+  #cartaMesa .dorso-caja .dc-cerrar{position:absolute;top:var(--x-arriba,clamp(20px,6.5cqmin,46px));right:var(--x-der,clamp(14px,5cqmin,40px));z-index:3;
+    width:clamp(32px,6.5cqmin,46px);height:clamp(32px,6.5cqmin,46px);margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;display:grid;place-items:center}
+  #cartaMesa .dc-cerrar svg{width:100%;height:100%;fill:none;filter:none;stroke-linecap:round;stroke-linejoin:round}
+  #cartaMesa .dc-cerrar .x-centro{stroke:var(--x-color,#fff);stroke-width:4.2}   /* blanca o negra: la que más contrasta con la carta */
+  #cartaMesa .dc-cerrar:hover{scale:1.12}
+  #cartaMesa .dc-cerrar:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:8px}
+  #cartaMesa .dc-cabeza{padding-right:var(--x-hueco,clamp(16px,4cqmin,30px))}   /* que el título no quede debajo de la X */
+  /* abajo: las etiquetas a la izquierda y el botón siempre a la derecha */
+  #cartaMesa .dc-pie{flex-wrap:nowrap;align-items:flex-end}
+  #cartaMesa .dc-datos{flex:1 1 auto;min-width:0}
+  #cartaMesa .dc-ir{flex:none;margin-left:auto}
+  /* las etiquetas: blancas (o negras, si se leen mejor) con las letras del color de la carta */
+  #cartaMesa .dc-datos li{border:0;background:var(--pill-fondo,#fff);color:var(--pill-letra,#da3636);font-weight:700}
+  /* se puede agarrar y tirar afuera para cerrarla */
+  #cartaMesa .carta:not(.fantasma){cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+  #cartaMesa .carta.agarrada{cursor:grabbing}
+  /* GUARDADO, SIN USAR: el shader "Mesh drift" de 21st.dev en rojos para la tarjeta de bienvenida. Hoy no lo prende nada;
+     para usarlo, llamá a window.shaderHola.encender() (y a window.shaderHola.apagarLuego() para apagarlo) */
+  .tile.c-hello > .hola-shader{position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+  .tile.c-hello.con-shader > .hola-shader{opacity:1;transition-duration:.45s}
 </style>
 </head>
 <body>
-  <header class="topbar" id="topbar">
-    <div class="topbar-inner"><span class="nm">Valentino Pais</span><span class="role" data-es="Programador Full Stack" data-en="Full Stack Developer">Programador Full Stack</span></div>
-  </header>
-
+  <div class="fondo-puntos" aria-hidden="true"></div>
   <main id="top">
     <div class="bento">
 
       <!-- HELLO WORLD -->
-      <div class="tile c-hello col2">
-        <div class="proj-head">
-          <div class="t-h hello-world" id="hwBox"><span id="helloWorld" data-es="HOLA MUNDO" data-en="HELLO WORLD">HOLA MUNDO</span><span class="star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 14.59 8.44 22.46 8.6 16.19 13.36 18.47 20.9 12 16.4 5.53 20.9 7.81 13.36 1.54 8.6 9.41 8.44Z"/></svg></span></div>
-        </div>
-        <div class="proj-desc"><span data-es="Soy Valentino, programador full stack y diseñador UX/UI de Buenos Aires. Hace 5 años que hago " data-en="I'm Valentino, a full stack developer and UX/UI designer from Buenos Aires. For 5 years I've been building ">Soy Valentino, programador full stack y diseñador UX/UI de Buenos Aires. Hace 5 años que hago </span><strong data-es="páginas web, apps y sistemas a medida" data-en="websites, apps and custom systems">páginas web, apps y sistemas a medida</strong><span data-es=" con .NET, C# y JavaScript: los diseño, los programo de punta a punta y los dejo funcionando. Si tenés un proyecto, " data-en=" with .NET, C# and JavaScript: I design them, code them end to end and get them up and running. If you have a project, "> con .NET, C# y JavaScript: los diseño, los programo de punta a punta y los dejo funcionando. Si tenés un proyecto, </span><a class="link-hl hola-wsp" href="https://wa.me/5491124580224?text=Hola%20Valentino%2C%20vi%20tu%20portfolio%20y%20te%20quer%C3%ADa%20consultar%20por%20una%20p%C3%A1gina%20web." target="_blank" rel="noopener" data-link="WHATSAPP" data-es="escribime por WhatsApp" data-en="message me on WhatsApp">escribime por WhatsApp</a><span data-es=" y lo charlamos." data-en=" and let's talk."> y lo charlamos.</span></div>
+      <div class="tile c-hello col2" data-link="WHATSAPP" data-href="https://wa.me/5491124580224?text=Hola%20Valentino%2C%20vi%20tu%20portfolio%20y%20te%20quer%C3%ADa%20consultar%20por%20una%20p%C3%A1gina%20web.">
+        <div class="hola-borde" id="hwBox" aria-hidden="true" data-palabra-es="HOLA!" data-palabra-en="HELLO!"></div>
+        <span class="solo-lector" id="helloWorld" data-es="HOLA MUNDO" data-en="HELLO WORLD">HOLA MUNDO</span>
+        <p class="hola-frase" id="holaFrase"><span data-es="Diseño y " data-en="I design and ">Diseño y </span><em data-es="programo." data-en="code.">programo.</em></p>
+        <div class="proj-info" hidden><span class="pi-titulo" data-es="Hola, soy Valentino" data-en="Hi, I&#39;m Valentino">Hola, soy Valentino</span><p class="pi-desc" data-es="Soy programador full stack y diseñador UX/UI de Buenos Aires. Hace 5 años que hago páginas web, apps y sistemas a medida con .NET, C# y JavaScript: los diseño, los programo de punta a punta y los dejo funcionando." data-en="I&#39;m a full stack developer and UX/UI designer from Buenos Aires. For 5 years I&#39;ve been building websites, apps and custom systems with .NET, C# and JavaScript: I design them, code them end to end and get them up and running.">Soy programador full stack y diseñador UX/UI de Buenos Aires. Hace 5 años que hago páginas web, apps y sistemas a medida con .NET, C# y JavaScript: los diseño, los programo de punta a punta y los dejo funcionando.</p><ul class="pi-datos"><li data-es="Full stack" data-en="Full stack">Full stack</li><li data-es="UX/UI" data-en="UX/UI">UX/UI</li><li data-es="5 años" data-en="5 years">5 años</li><li data-es="Buenos Aires" data-en="Buenos Aires">Buenos Aires</li></ul><span class="pi-ir" data-es="Escribime por WhatsApp" data-en="Message me on WhatsApp">Escribime por WhatsApp</span></div>
+        <span class="hola-sello"><span class="star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.91 3.21Q12 1.30 13.09 3.21L15.06 6.67Q15.70 7.80 16.98 8.07L20.88 8.87Q23.03 9.32 21.55 10.94L18.87 13.89Q17.99 14.85 18.14 16.14L18.58 20.10Q18.82 22.28 16.81 21.38L13.18 19.74Q12 19.20 10.82 19.74L7.19 21.38Q5.18 22.28 5.42 20.10L5.86 16.14Q6.01 14.85 5.13 13.89L2.45 10.94Q0.97 9.32 3.12 8.87L7.02 8.07Q8.30 7.80 8.94 6.67Z"/></svg></span></span>
       </div>
+
+      <!-- CINECLUB (app) -->
+      <a class="tile c-cine col2 foto proj" href="https://cineclub-87506.web.app/#pelis" target="_blank" rel="noopener" data-link="CINECLUB">
+        <span class="ph" aria-hidden="true"></span>
+        <div class="proj-head">
+          <div class="t-h">Cineclub</div>
+        </div>
+        <div class="proj-desc" data-es="App para un club de cine entre amigos" data-en="App for a movie club with friends">App para un club de cine entre amigos</div>
+        <div class="proj-info" hidden><p class="pi-desc" data-es="App para un club de cine entre amigos: cada uno carga las pelis que quiere ver, una ruleta sortea cuál toca (la suerte se reparte por persona, no por peli) y después todos le ponen estrellas y dejan su opinión. Está pensada como un juego de mesa, con lunares del color que elige cada uno." data-en="App for a movie club with friends: everyone adds the movies they want to watch, a roulette picks the next one (luck is shared per person, not per movie) and then everyone rates it with stars and leaves a review. It's designed like a board game, with polka dots in each person's color.">App para un club de cine entre amigos: cada uno carga las pelis que quiere ver, una ruleta sortea cuál toca (la suerte se reparte por persona, no por peli) y después todos le ponen estrellas y dejan su opinión. Está pensada como un juego de mesa, con lunares del color que elige cada uno.</p><ul class="pi-datos"><li data-es="Ruleta" data-en="Roulette">Ruleta</li><li data-es="Estrellas y opiniones" data-en="Stars and reviews">Estrellas y opiniones</li><li data-es="Un color por persona" data-en="A color per person">Un color por persona</li></ul><span class="pi-ir" data-es="Abrir la app" data-en="Open the app">Abrir la app</span></div>
+      </a>
 
       <!-- TECNOLOGÍAS (escondida: para que vuelva a verse, sacale la clase "oculto") -->
       <div class="tile c-stack oculto">
@@ -338,50 +573,50 @@
       <!-- LIL SANGUCHITO (proyecto web) -->
       <a class="tile c-lil col2 foto proj" href="https://lilsanguchito.netlify.app/" target="_blank" rel="noopener" data-link="LILSANGUCHITO">
         <span class="ph" aria-hidden="true"></span>
-        <span class="ext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
         <div class="proj-head">
           <div class="t-h">Lil Sanguchito</div>
         </div>
-        <div class="proj-desc" data-es="Portfolio de un editor de video, con estética de canal de YouTube. Carga sus trabajos en una planilla de Google y la web trae sola los videos y las vistas." data-en="Portfolio for a video editor, styled like a YouTube channel. He adds his work to a Google Sheet and the site pulls in the videos and views on its own.">Portfolio de un editor de video, con estética de canal de YouTube. Carga sus trabajos en una planilla de Google y la web trae sola los videos y las vistas.</div>
+        <div class="proj-desc" data-es="Portfolio para un editor de video" data-en="Portfolio for a video editor">Portfolio para un editor de video</div>
+        <div class="proj-info" hidden><p class="pi-desc" data-es="Portfolio de un editor de video, con estética de canal de YouTube. Carga sus trabajos en una planilla de Google y la web trae sola los videos y las vistas." data-en="Portfolio for a video editor, styled like a YouTube channel. He adds his work to a Google Sheet and the site pulls in the videos and views on its own.">Portfolio de un editor de video, con estética de canal de YouTube. Carga sus trabajos en una planilla de Google y la web trae sola los videos y las vistas.</p><ul class="pi-datos"><li data-es="Google Sheets" data-en="Google Sheets">Google Sheets</li><li data-es="YouTube" data-en="YouTube">YouTube</li><li data-es="Se actualiza sola" data-en="Updates itself">Se actualiza sola</li></ul><span class="pi-ir" data-es="Ver el sitio" data-en="Visit the site">Ver el sitio</span></div>
       </a>
 
       <!-- MATEO RONN (proyecto web) -->
       <a class="tile mateo-tile col2 foto proj" href="https://mateoronnabregu.netlify.app/" target="_blank" data-link="MATEO">
         <span class="ph" aria-hidden="true"></span>
-        <span class="ext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
         <div class="proj-head">
           <div class="t-h" data-es="Portfolio Fotográfico" data-en="Photography Portfolio">Portfolio Fotográfico</div>
         </div>
-        <div class="proj-desc" data-es="Para Mateo Ronn Abregu. Está conectado a Google Drive para que él mismo actualice sus fotos. Liviano y de bajo mantenimiento." data-en="For Mateo Ronn Abregu, connected to Google Drive so he can update his own photos. Lightweight and low-maintenance.">Para Mateo Ronn Abregu. Está conectado a Google Drive para que él mismo actualice sus fotos. Liviano y de bajo mantenimiento.</div>
+        <div class="proj-desc" data-es="Fotos de Mateo Ronn Abregu" data-en="Photos by Mateo Ronn Abregu">Fotos de Mateo Ronn Abregu</div>
+        <div class="proj-info" hidden><p class="pi-desc" data-es="Para Mateo Ronn Abregu. Está conectado a Google Drive para que él mismo actualice sus fotos. Liviano y de bajo mantenimiento." data-en="For Mateo Ronn Abregu, connected to Google Drive so he can update his own photos. Lightweight and low-maintenance.">Para Mateo Ronn Abregu. Está conectado a Google Drive para que él mismo actualice sus fotos. Liviano y de bajo mantenimiento.</p><ul class="pi-datos"><li data-es="Google Drive" data-en="Google Drive">Google Drive</li><li data-es="Él sube sus fotos" data-en="He uploads his photos">Él sube sus fotos</li><li data-es="Bajo mantenimiento" data-en="Low maintenance">Bajo mantenimiento</li></ul><span class="pi-ir" data-es="Ver el sitio" data-en="Visit the site">Ver el sitio</span></div>
       </a>
 
       <!-- CATARI (proyecto web) -->
       <a class="tile c-catari col2 foto proj" href="https://catari.com.ar/" target="_blank" rel="noopener" data-link="CATARI">
         <span class="ph" aria-hidden="true"></span>
-        <span class="ext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
         <div class="proj-head">
           <div class="t-h">Catari</div>
         </div>
-        <div class="proj-desc" data-es="Sitio de la constructora Catari. Presenta sus departamentos a estrenar en Villa Lynch, San Martín, con secciones de empresa, proveedores y contacto." data-en="Website for the Catari construction company. It showcases their brand-new apartments in Villa Lynch, San Martín, with company, suppliers and contact sections.">Sitio de la constructora Catari. Presenta sus departamentos a estrenar en Villa Lynch, San Martín, con secciones de empresa, proveedores y contacto.</div>
+        <div class="proj-desc" data-es="Sitio de una constructora" data-en="Website for a construction company">Sitio de una constructora</div>
+        <div class="proj-info" hidden><p class="pi-desc" data-es="Sitio de la constructora Catari. Presenta sus departamentos a estrenar en Villa Lynch, San Martín, con secciones de empresa, proveedores y contacto." data-en="Website for the Catari construction company. It showcases their brand-new apartments in Villa Lynch, San Martín, with company, suppliers and contact sections.">Sitio de la constructora Catari. Presenta sus departamentos a estrenar en Villa Lynch, San Martín, con secciones de empresa, proveedores y contacto.</p><ul class="pi-datos"><li data-es="Departamentos" data-en="Apartments">Departamentos</li><li data-es="Proveedores" data-en="Suppliers">Proveedores</li><li data-es="Contacto" data-en="Contact">Contacto</li></ul><span class="pi-ir" data-es="Ver el sitio" data-en="Visit the site">Ver el sitio</span></div>
       </a>
 
       <!-- SIMAX -->
       <a class="tile c-simax col2 foto proj" href="https://valentinopais.github.io/simax-demo/" target="_blank" rel="noopener" data-link="SIMAX">
         <span class="ph" aria-hidden="true"></span>
-        <span class="ext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
         <div class="proj-head">
           <div class="t-h">Simax</div>
         </div>
-        <div class="proj-desc" data-es="Mesa de ayuda desarrollada en Xoftech y adoptada por más de 10 empresas: redujo cerca de un 30% el tiempo de resolución de tickets." data-en="Help desk built at Xoftech and adopted by 10+ companies: it cut ticket resolution time by about 30%.">Mesa de ayuda desarrollada en Xoftech y adoptada por más de 10 empresas: redujo cerca de un 30% el tiempo de resolución de tickets.</div>
+        <div class="proj-desc" data-es="Mesa de ayuda para empresas" data-en="Help desk for companies">Mesa de ayuda para empresas</div>
+        <div class="proj-info" hidden><p class="pi-desc" data-es="Mesa de ayuda desarrollada en Xoftech y adoptada por más de 10 empresas: redujo cerca de un 30% el tiempo de resolución de tickets." data-en="Help desk built at Xoftech and adopted by 10+ companies: it cut ticket resolution time by about 30%.">Mesa de ayuda desarrollada en Xoftech y adoptada por más de 10 empresas: redujo cerca de un 30% el tiempo de resolución de tickets.</p><ul class="pi-datos"><li data-es="+10 empresas" data-en="10+ companies">+10 empresas</li><li data-es="−30% en tiempo de resolución" data-en="−30% resolution time">−30% en tiempo de resolución</li><li data-es="Xoftech" data-en="Xoftech">Xoftech</li></ul><span class="pi-ir" data-es="Ver la demo" data-en="See the demo">Ver la demo</span></div>
       </a>
 
       <!-- SIACC -->
       <a class="tile c-siacc col2 proj" href="https://xoft.com.ar/index.html" target="_blank" rel="noopener" data-link="XOFT">
-        <span class="ext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
         <div class="proj-head">
           <div class="t-h">SIACC</div>
         </div>
-        <div class="proj-desc" data-es="Firma digital para la Obra Social del Ejército Argentino: firma PDFs con token ePass en un solo clic, para cientos de documentos por mes." data-en="Digital signing for the Argentine Army health insurance: one-click PDF signing with ePass tokens, for hundreds of documents a month.">Firma digital para la Obra Social del Ejército Argentino: firma PDFs con token ePass en un solo clic, para cientos de documentos por mes.</div>
+        <div class="proj-desc" data-es="Firma digital de documentos" data-en="Digital document signing">Firma digital de documentos</div>
+        <div class="proj-info" hidden><p class="pi-desc" data-es="Firma digital para la Obra Social del Ejército Argentino: firma PDFs con token ePass en un solo clic, para cientos de documentos por mes." data-en="Digital signing for the Argentine Army health insurance: one-click PDF signing with ePass tokens, for hundreds of documents a month.">Firma digital para la Obra Social del Ejército Argentino: firma PDFs con token ePass en un solo clic, para cientos de documentos por mes.</p><ul class="pi-datos"><li data-es="Token ePass" data-en="ePass token">Token ePass</li><li data-es="Firma en un clic" data-en="One-click signing">Firma en un clic</li><li data-es="Cientos de PDFs por mes" data-en="Hundreds of PDFs a month">Cientos de PDFs por mes</li></ul><span class="pi-ir" data-es="Ver Xoftech" data-en="Visit Xoftech">Ver Xoftech</span></div>
       </a>
 
       <!-- GITHUB -->
@@ -394,20 +629,20 @@
 
       <!-- DISPLAY -->
       <a class="tile c-display proj" href="https://www.telesmart.com.ar/" target="_blank" rel="noopener" data-link="TELESMART">
-        <span class="ext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
         <div class="proj-head">
           <div class="t-h" data-es="Display de monitoreo" data-en="Monitoring display">Display de monitoreo</div>
         </div>
-        <div class="proj-desc" data-es="Para Telesmart: muestra en tiempo real procesos de telecomunicaciones sobre fibra óptica." data-en="For Telesmart: shows telecom processes over fiber optics in real time.">Para Telesmart: muestra en tiempo real procesos de telecomunicaciones sobre fibra óptica.</div>
+        <div class="proj-desc" data-es="Procesos en vivo para Telesmart" data-en="Live processes for Telesmart">Procesos en vivo para Telesmart</div>
+        <div class="proj-info" hidden><p class="pi-desc" data-es="Para Telesmart: muestra en tiempo real procesos de telecomunicaciones sobre fibra óptica." data-en="For Telesmart: shows telecom processes over fiber optics in real time.">Para Telesmart: muestra en tiempo real procesos de telecomunicaciones sobre fibra óptica.</p><ul class="pi-datos"><li data-es="Tiempo real" data-en="Real time">Tiempo real</li><li data-es="Fibra óptica" data-en="Fiber optics">Fibra óptica</li><li data-es="Telesmart" data-en="Telesmart">Telesmart</li></ul><span class="pi-ir" data-es="Ver Telesmart" data-en="Visit Telesmart">Ver Telesmart</span></div>
       </a>
 
       <!-- KANUSUR -->
       <a class="tile c-kanu proj" href="https://www.instagram.com/kanusur/" target="_blank" rel="noopener" data-link="KANUSUR">
-        <span class="ext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
         <div class="proj-head">
           <div class="t-h">KanuSur</div>
         </div>
-        <div class="proj-desc" data-es="Reproductor web y Android para Kanusur, con licencias para desbloquear su contenido y monetizar el catálogo." data-en="Web and Android player for Kanusur, with licenses to unlock its content and monetize the catalog.">Reproductor web y Android para Kanusur, con licencias para desbloquear su contenido y monetizar el catálogo.</div>
+        <div class="proj-desc" data-es="Reproductor web y Android" data-en="Web and Android player">Reproductor web y Android</div>
+        <div class="proj-info" hidden><p class="pi-desc" data-es="Reproductor web y Android para Kanusur, con licencias para desbloquear su contenido y monetizar el catálogo." data-en="Web and Android player for Kanusur, with licenses to unlock its content and monetize the catalog.">Reproductor web y Android para Kanusur, con licencias para desbloquear su contenido y monetizar el catálogo.</p><ul class="pi-datos"><li data-es="Web" data-en="Web">Web</li><li data-es="Android" data-en="Android">Android</li><li data-es="Licencias" data-en="Licenses">Licencias</li></ul><span class="pi-ir" data-es="Ver en Instagram" data-en="See on Instagram">Ver en Instagram</span></div>
       </a>
 
       <!-- EMAIL -->
@@ -456,10 +691,42 @@
     <span class="solo-lector" data-es="Escribime por WhatsApp" data-en="Message me on WhatsApp">Escribime por WhatsApp</span>
   </a>
 
+  <!-- PROYECTO MODAL: se abre al tocar una tarjeta de proyecto y se llena con lo que tiene esa tarjeta
+       (la línea corta se ve en la carátula; la descripción, los datos y el texto del botón están en su .proj-info) -->
+  <div class="modal-overlay" id="proyectoModal" aria-hidden="true">
+    <div class="modal proyecto-modal" role="dialog" aria-modal="true" aria-labelledby="pmTitulo">
+      <button class="modal-close" id="pmCerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <div class="pm-cabeza"><h3 id="pmTitulo"></h3></div>
+      <div class="pm-cuerpo">
+        <p class="pm-desc"></p>
+        <ul class="pm-datos"></ul>
+        <a class="modal-btn pm-ir" href="#" target="_blank" rel="noopener"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARTA: la tarjeta tocada, grande y dada vuelta (la arma el JS de CARTAS) -->
+  <div class="modal-overlay mesa" id="cartaMesa" aria-hidden="true">
+    <div class="mesa-fondo"></div>
+    <div class="mesa-sombra"></div>
+    <div class="carta" role="dialog" aria-modal="true" aria-labelledby="cartaTitulo">
+      <div class="cara frente" aria-hidden="true"></div>
+      <span class="sello-atras" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10.91 3.21Q12 1.30 13.09 3.21L15.06 6.67Q15.70 7.80 16.98 8.07L20.88 8.87Q23.03 9.32 21.55 10.94L18.87 13.89Q17.99 14.85 18.14 16.14L18.58 20.10Q18.82 22.28 16.81 21.38L13.18 19.74Q12 19.20 10.82 19.74L7.19 21.38Q5.18 22.28 5.42 20.10L5.86 16.14Q6.01 14.85 5.13 13.89L2.45 10.94Q0.97 9.32 3.12 8.87L7.02 8.07Q8.30 7.80 8.94 6.67Z"/></svg></span>
+      <div class="cara dorso">
+        <div class="dorso-caja">
+          <button class="dc-cerrar" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="x-centro" d="M7 7l10 10M17 7L7 17"/></svg></button>
+          <div class="dc-cabeza"><h3 class="dc-titulo" id="cartaTitulo"></h3></div>
+          <p class="dc-desc"></p>
+          <div class="dc-pie"><ul class="dc-datos"></ul><a class="dc-ir" href="#" target="_blank" rel="noopener"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg><svg class="ico-wsp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.9a9.1 9.1 0 0 0-7.86 13.7L2.9 21.1l4.62-1.21A9.1 9.1 0 1 0 12 2.9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path fill="currentColor" d="M9.3 7.4c.27-.05.53.07.67.3l1.05 1.8c.15.26.1.58-.1.8l-.65.64a5.6 5.6 0 0 0 2.6 2.6l.64-.65c.21-.21.54-.26.8-.1l1.8 1.05c.23.14.35.4.3.67-.15.86-.8 1.55-1.66 1.67-1 .14-2-.07-3-.65a9 9 0 0 1-3.08-3.08c-.58-1-.79-2-.65-3 .12-.86.81-1.51 1.67-1.66z"/></svg></a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- EMAIL MODAL -->
   <div class="modal-overlay" id="emailModal" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true">
-      <button class="modal-close" id="emailClose" aria-label="Cerrar">×</button>
+      <button class="modal-close" id="emailClose" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       <div class="modal-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg></div>
       <h3 data-es="Escribime" data-en="Get in touch">Escribime</h3>
       <p data-es="¿Tenés una propuesta o querés que charlemos? Mandame un mail." data-en="Got an offer or want to chat? Drop me an email.">¿Tenés una propuesta o querés que charlemos? Mandame un mail.</p>
@@ -478,7 +745,7 @@
         <span class="cv-title" data-es="Currículum — Valentino Pais" data-en="Résumé — Valentino Pais">Currículum — Valentino Pais</span>
         <div class="cv-head-actions">
           <a class="cv-download" href="datos/cv.pdf" download="Valentino Pais - CV 2026.pdf"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v12M7 12l5 5 5-5"/></svg><span data-es="Descargar" data-en="Download">Descargar</span></a>
-          <button class="cv-close" id="cvClose" aria-label="Cerrar">×</button>
+          <button class="cv-close" id="cvClose" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
         </div>
       </div>
       <iframe class="cv-frame" id="cvFrame" aria-label="CV Valentino Pais"></iframe>
@@ -488,7 +755,7 @@
   <script>
     // ---- Fotos "de borroso a nítido": cada foto aparece con un fundido sobre su miniatura borrosa apenas termina de bajar ----
     (function(){
-      [['.c-lil', 'datos/sanguchito.jpg'], ['.c-simax', 'datos/simax.jpg'], ['.mateo-tile', 'datos/mateo.jpg'], ['.c-catari', 'datos/catari.jpg'], ['.maptile', 'datos/mapa.svg'], ['.avatar', 'datos/perfil.jpg']].forEach(function(f){
+      [['.c-cine', 'datos/cineclub.jpg'], ['.c-lil', 'datos/sanguchito.jpg'], ['.c-simax', 'datos/simax.jpg'], ['.mateo-tile', 'datos/mateo.jpg'], ['.c-catari', 'datos/catari.jpg'], ['.maptile', 'datos/mapa.svg'], ['.avatar', 'datos/perfil.jpg']].forEach(function(f){
         var el = document.querySelector(f[0]); if(!el) return;
         var im = new Image(), lista = function(){ el.classList.add('lista'); };
         if(im.decode){ im.src = f[1]; im.decode().then(lista, function(){}); }
@@ -515,7 +782,9 @@
           document.querySelectorAll('[data-link]').forEach(function(el){
             var key = el.getAttribute('data-link');
             if(key === 'EMAIL' || key === 'EMAIL_COMPOSE') return; // el email se maneja aparte
-            if(map[key]) el.setAttribute('href', map[key]);
+            if(!map[key]) return;
+            if(el.hasAttribute('data-href')) el.setAttribute('data-href', map[key]);   // tarjeta de proyecto: su link es el del botón de la ventana
+            else el.setAttribute('href', map[key]);
           });
           // email (aparece en varios lugares)
           if(map.EMAIL){
@@ -531,27 +800,84 @@
         .catch(function(){ /* abierto como archivo local o sin conexión: se usan los links del HTML */ });
     })();
 
-    // Scroll to top
-    document.getElementById('topbar').addEventListener('click', ()=>{
-      window.scrollTo({top:0, behavior:'smooth'});
-    });
-
     // ---- Language ----
     const hwBox = document.getElementById('hwBox');
     let LANG = 'es';
+    // HOLA MUNDO: "HOLA!HOLA!..." recorre el borde de adentro de la tarjeta, doblando en las esquinas, sin parar.
+    // Es texto de SVG sobre un camino con la forma de la tarjeta; se rearma si cambia el tamaño o el idioma.
+    // Van dos copias del texto, una detrás de la otra, así la vuelta no tiene corte
+    function bordeHola(box, idCamino, op){
+      op = op || {};
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg'), defs = document.createElementNS(NS, 'defs'), camino = document.createElementNS(NS, 'path');
+      camino.id = idCamino; defs.appendChild(camino); svg.appendChild(defs);
+      const medida = document.createElementNS(NS, 'text'); medida.setAttribute('visibility', 'hidden'); svg.appendChild(medida);
+      const copias = [0, 1].map(() => {
+        const t = document.createElementNS(NS, 'text'), tp = document.createElementNS(NS, 'textPath');
+        tp.setAttribute('href', '#' + idCamino); t.appendChild(tp); svg.appendChild(t); return tp;
+      });
+      box.appendChild(svg);
+      const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const VEL = op.vel || 42;                                                    // px por segundo
+      let palabra = '', L = 0, s = 0, raf = 0, antes = 0, aLaVista = true;
+      function armar(){
+        const w = box.clientWidth, h = box.clientHeight;
+        if(!w || !h || !palabra) return;
+        const fs = parseFloat(getComputedStyle(box).fontSize);
+        const d = 6 + fs * .72, r = Math.max(10, (op.radio || 20) - d);                // de la base de las letras al borde, y redondeo de las esquinas
+        const x0 = d, y0 = d, x1 = w - d, y1 = h - d, A = ' ' + r + ',' + r + ' 0 0 1 ';
+        camino.setAttribute('d', 'M' + (x0 + r) + ',' + y0 + 'H' + (x1 - r) + 'A' + A + x1 + ',' + (y0 + r) + 'V' + (y1 - r) + 'A' + A + (x1 - r) + ',' + y1 +
+                                 'H' + (x0 + r) + 'A' + A + x0 + ',' + (y1 - r) + 'V' + (y0 + r) + 'A' + A + (x0 + r) + ',' + y0 + 'Z');
+        L = camino.getTotalLength();
+        medida.textContent = palabra;
+        const ancho = medida.getComputedTextLength();
+        const n = Math.max(1, Math.round(L / ancho));
+        const extra = (L - n * ancho) / (n * palabra.length);           // reparte lo que sobra entre las letras: la vuelta cierra justo
+        copias.forEach(tp => { tp.textContent = palabra.repeat(n); tp.parentNode.style.letterSpacing = extra.toFixed(3) + 'px'; });
+        s = s % L; poner();
+      }
+      function poner(){ copias[0].setAttribute('startOffset', s.toFixed(2)); copias[1].setAttribute('startOffset', (s - L).toFixed(2)); }   // gira en el sentido de las agujas del reloj
+      function paso(t){
+        s = (s + VEL * Math.max(0, Math.min(.05, (t - antes) / 1000))) % L; antes = t; poner();
+        raf = requestAnimationFrame(paso);
+      }
+      function andar(){ if(quieto || raf || !aLaVista || !L) return; antes = performance.now(); raf = requestAnimationFrame(paso); }
+      function frenar(){ cancelAnimationFrame(raf); raf = 0; }
+      const ro = new ResizeObserver(() => armar()); ro.observe(box);
+      const io = new IntersectionObserver(v => { aLaVista = v[0].isIntersecting; aLaVista ? andar() : frenar(); }); io.observe(box);   // fuera de la pantalla se frena
+      if(document.fonts) document.fonts.ready.then(() => armar());     // con la letra ya cargada mide bien
+      return { palabra(p){ if(p === palabra) return; palabra = p; armar(); andar(); },
+               quitar(){ frenar(); ro.disconnect(); io.disconnect(); svg.remove(); } };
+    }
+    const holaBorde = hwBox ? bordeHola(hwBox, 'holaCamino') : { palabra(){} };
     function splitHello(){
       const hw = document.getElementById('helloWorld');
-      const t = hw.getAttribute('data-'+LANG) || hw.textContent;
-      hw.textContent = '';
-      [...t].forEach((ch,i)=>{
-        const s = document.createElement('span');
-        s.textContent = ch === ' ' ? '\u00a0' : ch;   // espacio duro: si no, el espacio de "HOLA MUNDO" desaparece
-        s.className = 'jump';
-        s.style.animationDelay = (i*0.07) + 's';
-        hw.appendChild(s);
-      });
+      if(hw) hw.textContent = hw.getAttribute('data-'+LANG) || hw.textContent;   // el título completo, para lectores de pantalla
+      if(hwBox) holaBorde.palabra(hwBox.getAttribute('data-palabra-' + LANG) || 'HOLA!');
     }
-    // ---- Cambio de idioma con efecto "decodificado": las letras se mezclan y se acomodan en el idioma nuevo ----
+    // HOLA MUNDO: la frase de adentro, lo más grande que entre (en tres renglones como mucho); se vuelve a medir si cambia el ancho o el idioma
+    (function(){
+      const hola = document.querySelector('.bento > .tile.c-hello'), frase = document.getElementById('holaFrase');
+      if(!hola || !frase) return;
+      function ajustar(){
+        const cs = getComputedStyle(hola);
+        frase.style.fontSize = '20px';
+        const alto = hola.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        let lo = 20, hi = Math.max(24, Math.min(64, hola.clientWidth * .13));
+        for(let i = 0; i < 10; i++){
+          const mid = (lo + hi) / 2;
+          frase.style.fontSize = mid + 'px';
+          if(frase.scrollWidth <= frase.clientWidth + 1 && frase.offsetHeight <= Math.min(alto, mid * 3.4)) lo = mid; else hi = mid;
+        }
+        frase.style.fontSize = lo.toFixed(1) + 'px';
+      }
+      let pend = 0, medida = '';
+      const luego = () => { if(!pend) pend = requestAnimationFrame(() => { pend = 0; ajustar(); }); };
+      new ResizeObserver(() => { const m = hola.clientWidth + 'x' + hola.clientHeight; if(m !== medida){ medida = m; luego(); } }).observe(hola);
+      new MutationObserver(luego).observe(frase, { childList:true, characterData:true, subtree:true });
+      if(document.fonts) document.fonts.ready.then(luego);
+    })();
+    // ---- Efecto "decodificado" para los textos de afuera de las tarjetas: las letras se mezclan y se acomodan en el idioma nuevo ----
     const GLIFOS = 'abcdefghijklmnopqrstuvwxyz0123456789#%&*+=/<>';
     const SIN_MOVIMIENTO = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const TACTIL = window.matchMedia('(hover: none)').matches;   // celu o tablet
@@ -582,19 +908,51 @@
         f++; el._dec = requestAnimationFrame(paso);
       })();
     }
+    // tarjetas en orden de lectura: de arriba hacia abajo y, en cada fila, de izquierda a derecha
+    function enOrden(lista){
+      return lista.map(el => ({ el, y: el.offsetTop, x: el.offsetLeft })).sort((a, b) => (a.y - b.y) || (a.x - b.x)).map(o => o.el);
+    }
+    // ---- Al cambiar de idioma, las tarjetas que se ven se dan vuelta de a una, "de costado":
+    //      giran hasta quedar de canto, ahí cambia el texto, y terminan de girar mostrando el idioma nuevo ----
+    const GIRO_IDA = [{ transform: 'perspective(900px) rotateY(0deg)' }, { transform: 'perspective(900px) rotateY(90deg)' }];
+    const GIRO_VUELTA = [{ transform: 'perspective(900px) rotateY(-90deg)' }, { transform: 'perspective(900px) rotateY(0deg)' }];
+    function voltearTarjeta(tile, i){
+      if(tile._ida) return;                                     // ya está girando: al quedar de canto toma el idioma de ese momento
+      if(tile._vuelta){ tile._vuelta.cancel(); tile._vuelta = null; }
+      const ida = tile._ida = tile.animate(GIRO_IDA, { duration: 190, delay: i * 55, easing: 'cubic-bezier(.45,0,.9,.55)', fill: 'forwards' });
+      ida.finished.then(()=>{
+        tile.querySelectorAll('[data-es]').forEach(el=>{
+          if(el.id === 'helloWorld') return;
+          if(el._dec){ cancelAnimationFrame(el._dec); el._dec = 0; }
+          const t = el.getAttribute('data-' + LANG);
+          if(t !== null) el.textContent = t;
+        });
+        if(tile.contains(hwBox)) splitHello();
+        const vuelta = tile._vuelta = tile.animate(GIRO_VUELTA, { duration: 250, easing: 'cubic-bezier(.1,.55,.3,1)' });
+        ida.cancel(); tile._ida = null;
+        vuelta.finished.then(()=>{ if(tile._vuelta === vuelta) tile._vuelta = null; }, ()=>{});
+      }, ()=>{ tile._ida = null; });
+    }
     function setLang(lang, animar){
       LANG = lang;
       document.documentElement.lang = lang;
-      const efecto = animar && !SIN_MOVIMIENTO && !TACTIL;      // en el celu cambia al toque, sin el efecto de letras
-      const textos = [...document.querySelectorAll('[data-es]')].filter(el => el.id !== 'helloWorld');   // el saludo lo maneja splitHello
-      const visibles = efecto ? textos.map(enPantalla) : [];   // se mide todo junto antes de cambiar nada (si no, la página se recalcula una vez por texto)
+      const efecto = animar && !SIN_MOVIMIENTO;
+      // se miden todas las tarjetas y textos antes de cambiar nada (si no, la página se recalcula una vez por texto)
+      const girar = efecto && document.body.animate ? enOrden([...document.querySelectorAll('.bento > .tile')].filter(t => t.offsetParent !== null && enPantalla(t))) : [];
+      const enGiro = new Set();
+      girar.forEach(t => t.querySelectorAll('[data-es]').forEach(el => enGiro.add(el)));
+      // los textos que no están en esas tarjetas: en la compu con el efecto de letras, en el celu directo
+      const deco = efecto && !TACTIL;
+      const textos = [...document.querySelectorAll('[data-es]')].filter(el => el.id !== 'helloWorld' && !enGiro.has(el));   // el saludo lo maneja splitHello
+      const visibles = deco ? textos.map(enPantalla) : [];
       textos.forEach((el, i)=>{
         const t = el.getAttribute('data-'+lang);
         if(t === null) return;
-        if(efecto && visibles[i]) decodificar(el, t);             // lo que se ve se anima
-        else { if(el._dec){ cancelAnimationFrame(el._dec); el._dec = 0; } el.textContent = t; }   // lo demás cambia directo
+        if(deco && visibles[i]) decodificar(el, t);
+        else { if(el._dec){ cancelAnimationFrame(el._dec); el._dec = 0; } el.textContent = t; }
       });
-      splitHello();
+      if(!girar.some(t => t.contains(hwBox))) splitHello();
+      girar.forEach((t, i) => voltearTarjeta(t, i));
       document.querySelectorAll('.langpick button').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
       try{ localStorage.setItem('lang', lang); }catch(e){}
     }
@@ -623,7 +981,7 @@
       b.addEventListener('pointerdown', e=>{ toqueIdioma = e.pointerType === 'touch' || e.pointerType === 'pen'; });
       b.addEventListener('click', ()=>{
         const tactil = TACTIL || toqueIdioma; toqueIdioma = false;
-        girarIdioma(b, ()=>setLang(b.dataset.lang, !tactil), tactil);
+        girarIdioma(b, ()=>setLang(b.dataset.lang, true), tactil);
       });
     });
     // detect: english-speaking locale -> EN, else ES
@@ -633,7 +991,17 @@
       return langs.some(l => (l||'').toLowerCase().startsWith('en')) ? 'en' : 'es';
     }
     setLang(detectLang());
-    setTimeout(()=>{ hwBox.classList.add('go'); splitHello(); }, 1000);
+
+    // ---- Entrada: las tarjetas aparecen una a una con un "pop con rebote", en orden de lectura ----
+    (function(){
+      const raiz = document.documentElement;
+      if(!raiz.classList.contains('entrando')) return;            // con "reducir movimiento" no hay entrada
+      const tarjetas = enOrden([...document.querySelectorAll('.bento > .tile')].filter(t => t.offsetParent !== null));
+      tarjetas.forEach((t, i) => t.animate(
+        [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.04)', offset: .65 }, { opacity: 1, transform: 'none' }],
+        { duration: 560, delay: i * 50, easing: 'cubic-bezier(.3,.9,.4,1)', fill: 'backwards' }));
+      raiz.classList.remove('entrando');
+    })();
 
     // ---- English level: flip coin + audio with circular progress ----
     (function(){
@@ -776,6 +1144,9 @@
       const closeBtn = document.getElementById('cvClose');
       const frame = document.getElementById('cvFrame');
       if(!tile || !modal) return;
+      tile.removeAttribute('href'); tile.removeAttribute('target');      // con JS es un botón que abre la ventana del currículum
+      tile.setAttribute('role', 'button'); tile.setAttribute('tabindex', '0'); tile.setAttribute('aria-haspopup', 'dialog');
+      tile.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openM(); } });
       const openM = ()=>{ if(!frame.src) frame.src = 'datos/cv.pdf#toolbar=0&navpanes=0&scrollbar=0&view=FitH'; modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); medir('cv_abierto'); };
       const closeM = ()=>{ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); };
       tile.addEventListener('click', (e)=>{ e.preventDefault(); openM(); });
@@ -786,7 +1157,1037 @@
       if(bajar) bajar.addEventListener('click', ()=> medir('cv_descargado'));
     })();
 
-    // ---- Con una ventana abierta (mail o currículum) el resto de la página no se mueve ----
+    // ---- Proyectos: al tocar una tarjeta se abre una ventana con más información (sin JS la tarjeta lleva directo al sitio) ----
+    (function(){
+      const modal = document.getElementById('proyectoModal');
+      if(!modal) return;
+      const cabeza = modal.querySelector('.pm-cabeza'), titulo = document.getElementById('pmTitulo'), desc = modal.querySelector('.pm-desc'),
+            datos = modal.querySelector('.pm-datos'), ir = modal.querySelector('.pm-ir'), irTexto = ir.querySelector('span'), cruz = document.getElementById('pmCerrar');
+      let actual = null;
+      const abrirAlgo = t => (window.abrirCarta && window.abrirCarta(t)) || abrir(t);
+      function abrir(tile){
+        const info = tile.querySelector('.proj-info');
+        if(!info) return false;
+        actual = tile;
+        // arriba, la misma foto o el mismo color de la tarjeta
+        cabeza.className = 'pm-cabeza ' + [...tile.classList].filter(c => /^c-|-tile$/.test(c)).join(' ') + (tile.classList.contains('foto') ? ' foto lista' : '');
+        titulo.textContent = (info.querySelector('.pi-titulo') || tile.querySelector('.t-h')).textContent;
+        desc.textContent = info.querySelector('.pi-desc').textContent;
+        datos.textContent = '';
+        info.querySelectorAll('.pi-datos li').forEach(li=>{ const x = document.createElement('li'); x.textContent = li.textContent; datos.appendChild(x); });
+        irTexto.textContent = info.querySelector('.pi-ir').textContent;
+        ir.href = tile.getAttribute('data-href') || tile.href;     // el mismo link de la tarjeta (se cambia en datos/links.txt)
+        modal.scrollTop = 0; modal.querySelector('.proyecto-modal').scrollTop = 0;
+        modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+        setTimeout(()=>{ if(modal.classList.contains('open')) cruz.focus({ preventScroll: true }); }, 60);   // cuando ya se ve (si no, no toma el foco)
+        if(tile.classList.contains('c-hello')) medir('hola_abierto'); else medir('proyecto_abierto', { proyecto: tile.dataset.link });
+        return true;
+      }
+      function cerrar(){
+        if(!modal.classList.contains('open')) return;
+        modal.classList.remove('open'); modal.setAttribute('aria-hidden','true');
+        if(actual) actual.focus({ preventScroll: true });
+        actual = null;
+      }
+      // con JS cada tarjeta deja de ser un link y pasa a ser un botón que abre la ventana (así ningún navegador ni visor
+      // la abre como link); su link queda en data-href para el botón "Ver el sitio". Sin JS sigue siendo un link común
+      document.querySelectorAll('.bento a.tile.proj').forEach(tile=>{
+        if(!tile.querySelector('.proj-info')) return;
+        tile.setAttribute('data-href', tile.getAttribute('href'));
+        tile.removeAttribute('href'); tile.removeAttribute('target');
+        tile.setAttribute('role', 'button'); tile.setAttribute('tabindex', '0'); tile.setAttribute('aria-haspopup', 'dialog');
+        tile.addEventListener('click', e=>{ e.preventDefault(); abrirAlgo(tile); });
+        tile.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); abrirAlgo(tile); } });
+      });
+      // la de bienvenida también abre la ventana (menos al tocar la estrellita)
+      const hola = document.querySelector('.bento > .tile.c-hello');
+      if(hola && hola.querySelector('.proj-info')){
+        hola.setAttribute('role', 'button'); hola.setAttribute('tabindex', '0'); hola.setAttribute('aria-haspopup', 'dialog');
+        hola.addEventListener('click', e=>{ if(!e.target.closest('.hola-sello')) abrirAlgo(hola); });
+        hola.addEventListener('keydown', e=>{ if(e.target === hola && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); abrirAlgo(hola); } });
+      }
+      cruz.addEventListener('click', cerrar);
+      modal.addEventListener('click', e=>{ if(e.target === modal) cerrar(); });
+      document.addEventListener('keydown', e=>{ if(e.key === 'Escape') cerrar(); });
+      ir.addEventListener('click', ()=>{
+        if(actual && actual.classList.contains('c-hello')) medir('whatsapp', { desde: 'ventana' });
+        else medir('proyecto_visitado', { proyecto: actual && actual.dataset.link });
+      });
+    })();
+
+    // ---- Tamaño de la grilla: las tarjetas grandes (2 columnas y 2 filas) en proporción áurea; 3 por fila en la compu, 2 en
+    //      tablet y 1 en el celu. En compu y tablet el tamaño sale de la altura de la pantalla: entra una cantidad entera de
+    //      filas, con el mismo margen arriba y abajo, y a los costados queda lugar para los botones redondos ----
+    (function(){
+      const bento = document.querySelector('.bento'), main = document.querySelector('main');
+      if(!bento || !main) return;
+      const ORO = 1.618, COSTADO = 72;
+      let antes = '', ancho = 0, alto = 0;
+      function acomodar(){
+        const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+        if(window.matchMedia('(hover: none)').matches && vw === ancho && Math.abs(vh - alto) < 140) return;   // que la barra del navegador del celu no la haga saltar
+        ancho = vw; alto = vh;
+        const g = parseFloat(getComputedStyle(bento).rowGap) || 0, ms = getComputedStyle(main), P = parseFloat(ms.paddingTop) || 0, Pb = parseFloat(ms.paddingBottom) || 0;
+        const grandes = vw > 860 ? 3 : vw > 600 ? 2 : 1;
+        let w, h;
+        if(grandes === 1){ w = main.clientWidth - parseFloat(ms.paddingLeft) - parseFloat(ms.paddingRight); h = w / ORO; }
+        else {
+          const lugar = vw - 2 * Math.max(P, COSTADO);
+          for(let n = 1; n <= 12; n++){                                 // la menor cantidad de filas con la que entran a lo ancho
+            h = (vh - P - Pb - (n - 1) * g) / n; w = h * ORO;
+            if(grandes * w + (grandes - 1) * g <= lugar) break;
+          }
+        }
+        const col = (w - g) / 2, fila = (h - g) / 2, v = grandes + '|' + col.toFixed(2) + '|' + fila.toFixed(2);
+        if(v === antes) return;
+        antes = v;
+        bento.style.setProperty('--cols', grandes * 2);
+        bento.style.setProperty('--col', col.toFixed(2) + 'px');
+        bento.style.setProperty('--fila', fila.toFixed(2) + 'px');
+        document.documentElement.style.setProperty('--anillo', Math.max(12, Math.min(22, w * .05)).toFixed(1) + 'px');   // el HOLA! acompaña el tamaño
+      }
+      window.addEventListener('resize', acomodar); acomodar();
+    })();
+
+    // ---- Ventana: en compu y tablet, lo que queda del todo fuera de la ventana (en los márgenes de arriba y abajo) se
+    //      desvanece; apenas una fila entra a la ventana, vuelve a verse ----
+    (function(){
+      const bento = document.querySelector('.bento'), main = document.querySelector('main');
+      if(!bento || !main) return;
+      let marcas = [], cuadro = 0;
+      function medir(){
+        const base = bento.getBoundingClientRect().top + window.scrollY;
+        marcas = [...bento.querySelectorAll(':scope > .tile')].filter(t => t.offsetParent).map(t => ({ t, a: base + t.offsetTop, b: base + t.offsetTop + t.offsetHeight }));
+      }
+      function ver(){
+        cuadro = 0;
+        const celu = !window.matchMedia('(min-width: 601px)').matches, cs = getComputedStyle(main);
+        const arriba = parseFloat(cs.paddingTop) || 0, abajo = parseFloat(cs.paddingBottom) || 0, y = window.scrollY, vh = window.innerHeight;
+        marcas.forEach(({ t, a, b }) => t.classList.toggle('fuera', !celu && (b < y + arriba - 1 || a > y + vh - abajo + 1)));
+      }
+      function pedir(){ if(!cuadro) cuadro = requestAnimationFrame(ver); }
+      medir(); ver();
+      bento.querySelectorAll(':scope > .tile.fuera').forEach(t => t.getAnimations().forEach(a => a.cancel()));   // las que no se ven no hacen la entrada
+      window.addEventListener('scroll', pedir, { passive: true });
+      window.addEventListener('resize', () => { medir(); ver(); });
+      window.addEventListener('load', () => { medir(); ver(); });
+    })();
+
+    // ---- Filas enteras siempre (compu y tablet): cuando dejás de bajar o subir, la página termina de acomodarse en la fila
+    //      siguiente en esa dirección, así nunca queda una fila cortada abajo. Con una ventana abierta no hace nada ----
+    (function(){
+      const bento = document.querySelector('.bento'), main = document.querySelector('main');
+      if(!bento || !main) return;
+      const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let ultimo = window.scrollY, dir = 0, espera = 0, propio = false;
+      function paradas(){                                               // dónde queda cada fila arriba, con su margen
+        const P = parseFloat(getComputedStyle(main).paddingTop) || 0, base = bento.getBoundingClientRect().top + window.scrollY;
+        const max = document.documentElement.scrollHeight - window.innerHeight, v = [0, max];
+        bento.querySelectorAll(':scope > .tile:is(.proj,.c-hello,.c-loc)').forEach(t => { if(t.offsetParent) v.push(Math.max(0, Math.min(max, Math.round(base + t.offsetTop - P)))); });
+        return [...new Set(v)].sort((a, b) => a - b);
+      }
+      function acomodar(){
+        propio = false;
+        if(document.documentElement.classList.contains('trabada') || document.documentElement.classList.contains('goma-arrastre') || !window.matchMedia('(min-width: 601px)').matches) return;
+        const y = window.scrollY, pos = paradas();
+        if(pos.some(v => Math.abs(v - y) < 2)) return;                 // ya está justo en una fila
+        let a = dir > 0 ? pos.find(v => v > y) : dir < 0 ? pos.slice().reverse().find(v => v < y) : undefined;
+        if(a === undefined) a = pos.reduce((m, v) => Math.abs(v - y) < Math.abs(m - y) ? v : m, pos[0]);
+        propio = true;
+        window.scrollTo({ top: a, behavior: quieto ? 'auto' : 'smooth' });
+      }
+      window.addEventListener('scroll', () => {
+        const y = window.scrollY;
+        if(y !== ultimo){ if(!propio) dir = Math.sign(y - ultimo); ultimo = y; }
+        clearTimeout(espera); espera = setTimeout(acomodar, 140);
+      }, { passive: true });
+      window.addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(acomodar, 200); });
+      window.acomodarFila = () => { clearTimeout(espera); espera = setTimeout(acomodar, 80); };   // lo usa la gomita al soltarla
+    })();
+
+    // ---- GOMITA: la barra de scroll de la página (y de las cajas que scrollean por dentro) es una pastillita que marca
+    //      dónde estás. No es proporcional al largo: mide siempre lo mismo y recorre un carril pegado a la pared derecha,
+    //      de arriba a abajo. Se estira desde su centro con la velocidad del scroll y vuelve con un resorte; se puede
+    //      arrastrar. Con CONF.guiada en true, donde el navegador mueve animaciones con el scroll la posición la lleva el CSS
+    //      (no se estira, pero nunca traba) ----
+    (function(){
+      const CONF = {
+        arriba: 0,      // margen libre arriba del carril en la página, en px (null = el mismo margen de arriba que la grilla)
+        abajo: 0,       // margen libre abajo del carril en la página, en px
+        pared: 0,       // distancia de la gomita a la pared derecha, en px (null = centrada entre el contenido y la pared)
+        caja: 8,        // margen del carril adentro de las cajas que scrollean por dentro (versión chica)
+        guiada: false,  // true = donde el navegador mueve animaciones con el scroll, la posición la lleva el CSS (no se estira, pero nunca traba)
+      };
+      const raiz = document.documentElement, main = document.querySelector('main'), bento = document.querySelector('.bento');
+      const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const guiada = CONF.guiada && !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()') && CSS.supports('timeline-scope: --x'));
+      let cuenta = 0;
+      // ¿el fondo es oscuro? (el primer fondo con color, subiendo desde el elemento)
+      const lum = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if(!m) return null; const v = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+        if(v.length > 3 && v[3] === 0) return null; return (.2126 * v[0] + .7152 * v[1] + .0722 * v[2]) / 255; };
+      function oscuro(el){ for(let n = el; n && n.nodeType === 1; n = n.parentElement){ const l = lum(getComputedStyle(n).backgroundColor); if(l !== null) return l < .45; } return true; }
+
+      function gomita(caja){
+        const pagina = caja === document.scrollingElement || caja === raiz || caja === document.body;
+        const scroller = pagina ? (document.scrollingElement || raiz) : caja;
+        if(scroller.dataset && scroller.dataset.conGomita) return null;
+        if(scroller.dataset) scroller.dataset.conGomita = '1';
+        const T = pagina ? 14 : 10;
+        const goma = document.createElement('div');
+        goma.className = 'goma' + (pagina ? '' : ' chica');
+        goma.setAttribute('aria-hidden', 'true');
+        goma.innerHTML = '<i class="goma-a"></i><i class="goma-c"></i><i class="goma-b"></i>';
+        const pa = goma.children[0], pc = goma.children[1], pb = goma.children[2];
+        const padre = pagina ? document.body : caja.parentElement;
+        if(!pagina){ caja.classList.add('gomita-caja'); if(getComputedStyle(padre).position === 'static') padre.style.position = 'relative'; }
+        padre.appendChild(goma);
+        goma.classList.toggle('oscura', oscuro(pagina ? document.body : caja));
+        if(guiada){                                                      // la posición la lleva el scroll, desde el CSS
+          const nombre = '--gt' + (++cuenta);
+          (pagina ? raiz : caja).style.setProperty('scroll-timeline', nombre + ' y');
+          if(!pagina) padre.style.setProperty('timeline-scope', nombre);
+          goma.classList.add('guiada'); goma.style.setProperty('animation-timeline', nombre);
+        }
+        let arriba = 0, alto = 0, max = 0, visible = false, arrastre = null;
+        let raf = 0, v = 0, k = 1, kv = 0, mostrada = null, ultY = scroller.scrollTop, ultT = performance.now(), ultScroll = -1e9;
+
+        function medir(){
+          if(pagina){
+            const vh = window.innerHeight, vw = raiz.clientWidth;
+            arriba = CONF.arriba != null ? CONF.arriba : (parseFloat(getComputedStyle(main).paddingTop) || 0);
+            alto = vh - arriba - CONF.abajo;
+            if(CONF.pared != null) goma.style.left = (vw - T - CONF.pared).toFixed(1) + 'px';   // pegada a la pared derecha
+            else {
+              let der = vw - 28;                                            // dónde termina el contenido a la derecha
+              if(bento){ const bx = bento.getBoundingClientRect(), ts = [...bento.children].filter(t => t.offsetParent && t.classList.contains('tile'));
+                if(ts.length) der = Math.max(...ts.map(t => bx.left + t.offsetLeft + t.offsetWidth)); }
+              goma.style.left = ((der + vw) / 2 - T / 2).toFixed(1) + 'px'; // centrada entre el contenido y el borde de la pantalla
+            }
+          } else {
+            arriba = caja.offsetTop + caja.clientTop + CONF.caja; alto = caja.clientHeight - 2 * CONF.caja;
+            goma.style.left = (caja.offsetLeft + caja.clientLeft + caja.clientWidth - CONF.caja - T).toFixed(1) + 'px';
+          }
+          max = scroller.scrollHeight - scroller.clientHeight;
+          visible = max > .5 && alto >= 3 * T;                              // solo si hay algo para scrollear y entra el carril
+          goma.classList.toggle('activa', visible);
+          if(guiada){ goma.style.setProperty('--y0', arriba.toFixed(1) + 'px'); goma.style.setProperty('--y1', (arriba + alto - T).toFixed(1) + 'px'); }
+          prender();
+        }
+        const real = () => arriba + (max > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / max)) : 0) * (alto - T);
+        function dibujar(){
+          const H = Math.min(Math.max(T * k, T), Math.max(T, alto));
+          const c = Math.min(Math.max(mostrada + T / 2, arriba + H / 2), arriba + alto - H / 2), d = (H - T) / 2;
+          goma.style.transform = 'translate3d(0,' + (c - T / 2).toFixed(2) + 'px,0)';
+          pa.style.transform = 'translate3d(0,' + (-d).toFixed(2) + 'px,0)';
+          pb.style.transform = 'translate3d(0,' + d.toFixed(2) + 'px,0)';
+          pc.style.transform = 'scaleY(' + (H - T + 2).toFixed(2) + ')';
+        }
+        function cuadroGoma(t){
+          raf = 0;
+          if(!visible){ mostrada = null; return; }
+          const quieto = sinMovimiento.matches, r = real();
+          if(t - ultScroll > 60) v *= .7;
+          mostrada = (mostrada === null || quieto) ? r : mostrada + (r - mostrada) * .3;
+          if(quieto){ k = 1; kv = 0; }
+          else { const meta = 1 + Math.min(3.4, Math.abs(v) * 1.6); kv = (kv + (meta - k) * .3) * .62; k += kv; }
+          dibujar();
+          if(Math.abs(r - mostrada) < .1 && Math.abs(k - 1) < .002 && Math.abs(kv) < .002 && Math.abs(v) < .003){
+            mostrada = r; k = 1; kv = 0; v = 0; dibujar(); return;            // todo quieto: se apaga hasta el próximo scroll
+          }
+          raf = requestAnimationFrame(cuadroGoma);
+        }
+        function prender(){ if(!raf && !guiada && visible) raf = requestAnimationFrame(cuadroGoma); }
+        function alScroll(){
+          if(guiada) return;
+          const t = performance.now(), y = scroller.scrollTop, dt = Math.min(50, Math.max(1, t - ultT));   // después de estar quieto, el primer movimiento también cuenta
+          v = v * .6 + ((y - ultY) / dt) * .4;                              // velocidad suavizada, en px/ms
+          ultY = y; ultT = t; ultScroll = t;
+          prender();
+        }
+        (pagina ? window : caja).addEventListener('scroll', alScroll, { passive: true });
+
+        // se puede arrastrar: lo que movés el puntero se traduce en scroll, proporcional al carril
+        goma.addEventListener('pointerdown', e => {
+          if(!visible || (e.pointerType === 'mouse' && e.button !== 0)) return;
+          e.preventDefault(); e.stopPropagation();
+          try { goma.setPointerCapture(e.pointerId); } catch(_){}
+          arrastre = { id: e.pointerId, y0: e.clientY, s0: scroller.scrollTop };
+          goma.classList.add('arrastrando'); raiz.classList.add('goma-arrastre');
+        });
+        goma.addEventListener('pointermove', e => {
+          if(!arrastre || e.pointerId !== arrastre.id) return;
+          const y = Math.min(max, Math.max(0, arrastre.s0 + (e.clientY - arrastre.y0) * max / Math.max(1, alto - T)));
+          if(pagina) window.scrollTo({ top: y, behavior: 'instant' }); else scroller.scrollTop = y;
+        });
+        const soltar = e => {
+          if(!arrastre || (e && e.pointerId !== undefined && e.pointerId !== arrastre.id)) return;
+          arrastre = null; goma.classList.remove('arrastrando'); raiz.classList.remove('goma-arrastre');
+          if(pagina && window.acomodarFila) window.acomodarFila();
+          prender();
+        };
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => goma.addEventListener(n, soltar));
+
+        // se vuelve a medir si cambia el tamaño o el contenido
+        let pend = 0; const pedir = () => { if(!pend) pend = requestAnimationFrame(() => { pend = 0; medir(); }); };
+        window.addEventListener('resize', pedir);
+        window.addEventListener('load', pedir);
+        if(window.ResizeObserver){ const ro = new ResizeObserver(pedir); ro.observe(pagina ? (main || document.body) : caja); if(!pagina) [...caja.children].forEach(c => ro.observe(c)); }
+        if(window.MutationObserver) new MutationObserver(pedir).observe(pagina ? (main || document.body) : caja, { childList: true, subtree: true });
+        medir();
+        if(!guiada){ mostrada = real(); dibujar(); }
+        return goma;
+      }
+      window.gomita = gomita;                                             // para sumarle una gomita chica a otra caja que scrollee
+      gomita(document.scrollingElement || raiz);
+      document.querySelectorAll('[data-gomita], .modal.proyecto-modal').forEach(gomita);
+    })();
+
+    // ---- CARTAS: al tocar un proyecto (o la de bienvenida) la tarjeta se levanta como una carta, se da vuelta de derecha
+    //      a izquierda y queda grande en el medio, con el fondo difuminado; atrás está la información. Al cerrarla vuelve a
+    //      su lugar haciendo lo mismo al revés. La carta grande tiene forma de carta (proporción áurea) y la de bienvenida queda
+    //      inclinada; en pantallas paradas (celulares) se para, así entra grande. Si el navegador no puede animarla, se usa la ventana de siempre ----
+    (function(){
+      const mesa = document.getElementById('cartaMesa');
+      if(!mesa || !document.documentElement.animate) return;
+      const fondo = mesa.querySelector('.mesa-fondo'), sombra = mesa.querySelector('.mesa-sombra'), carta = mesa.querySelector('.carta'),
+            frente = carta.querySelector('.frente'), dorso = carta.querySelector('.dorso'), caja = dorso.querySelector('.dorso-caja'),
+            titulo = document.getElementById('cartaTitulo'), desc = caja.querySelector('.dc-desc'), datos = caja.querySelector('.dc-datos'),
+            ir = caja.querySelector('.dc-ir'), irTexto = ir.querySelector('span'), cruz = caja.querySelector('.dc-cerrar');
+      const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const ABRE = 340, CIERRA = 300, N = 30, ORO = 1.618;               // milisegundos, cuadros que se calculan por animación y forma de la carta
+      let estado = 'cerrada', actual = null, geo = null, anims = [], borde = null, cajaHola = null, vuelo = null, nf = 0;
+      let arr = { x: 0, y: 0, r: 0 }, arrV = { x: 0, y: 0 }, agarre = null;   // cuánto la corriste con el dedo o el mouse, y a qué velocidad vuelve
+      frente.inert = true; carta.tabIndex = -1;
+      const lerp = (a, b, t) => a + (b - a) * t, entre = t => Math.max(0, Math.min(1, t));
+      const suave3 = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const suave2 = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const aRgb = c => { const m = /^#([0-9a-f]{6})$/i.exec(c); const n = m ? parseInt(m[1], 16) : 0x0d1117; return [n >> 16, n >> 8 & 255, n & 255]; };
+      const luz = rgb => rgb.reduce((s, v, i) => { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0);
+
+      // dónde está la tarjeta (sin la inclinación del mouse) y de qué tamaño queda la carta en el medio
+      function medidas(tile, conHover){
+        const cs = getComputedStyle(tile), pa = tile.offsetParent, pr = pa ? pa.getBoundingClientRect() : { left: 0, top: 0 };
+        const w = tile.offsetWidth, h = tile.offsetHeight;
+        const x = pr.left + (pa ? pa.clientLeft : 0) + tile.offsetLeft, y = pr.top + (pa ? pa.clientTop : 0) + tile.offsetTop;
+        const vw = document.documentElement.clientWidth, vh = window.innerHeight, compu = vw >= 1000;
+        const maxW = compu ? vw * .6 : vw - 2 * Math.max(20, vw * .07), maxH = vh * (compu ? .6 : .78);
+        // forma de carta: acostada, o parada si así entra bastante más grande (en celulares)
+        const hA = Math.min(maxW / ORO, maxH), hP = Math.min(maxW, maxH / ORO), parada = hP > hA * 1.3;
+        const H = parada ? hP : hA, s = H / h;                           // de alto, lo mismo que la tarjeta agrandada
+        let hx = 0, hy = 0, hrx = 0, hry = 0;                            // si el mouse la tenía inclinada, arranca desde ahí
+        const m = conHover && /translate\(([-\d.]+)px,\s*([-\d.]+)px\).*rotateX\(([-\d.]+)deg\).*rotateY\(([-\d.]+)deg\)/.exec(tile.style.transform || '');
+        if(m){ hx = +m[1]; hy = +m[2]; hrx = +m[3]; hry = +m[4]; }
+        // al final queda inclinada igual que su tarjeta (la de bienvenida): como se dio vuelta, el giro va al revés
+        const rot = cs.rotate === 'none' ? 0 : (parseFloat(cs.rotate) || 0), U = parada ? 90 : 0;
+        return { w, h, s, W: H * ORO, H, Wf: w * s, vw, vh, dx: x + w / 2 - vw / 2, dy: y + h / 2 - vh / 2,
+                 rot, esc: cs.scale === 'none' ? 1 : (parseFloat(cs.scale) || 1),
+                 fin: -(rot + U), giro: -U, parada, radio: parseFloat(cs.borderTopLeftRadius) || 20, hx, hy, hrx, hry };
+      }
+      function colocar(g){
+        const L = (g.vw - g.W) / 2 + 'px', T = (g.vh - g.H) / 2 + 'px';
+        [carta, sombra].forEach(el => { el.style.left = L; el.style.top = T; el.style.width = g.W + 'px'; el.style.height = g.H + 'px'; });
+        sombra.style.borderRadius = g.radio * g.s + 'px';
+        carta.style.setProperty('--radio', g.radio * g.s + 'px'); carta.style.setProperty('--s', g.s);
+        // adelante va la tarjeta tal cual (más ancha o más angosta que la carta: no se nota, porque cambia justo cuando está de canto)
+        frente.style.left = (g.W - g.Wf) / 2 + 'px'; frente.style.right = 'auto'; frente.style.width = g.Wf + 'px';
+        const c = frente.firstElementChild;                               // la copia: a su tamaño, agrandada como la carta
+        if(c){ c.style.width = g.w + 'px'; c.style.height = g.h + 'px'; c.style.transform = 'scale(' + g.s + ')'; }
+        caja.style.width = (g.parada ? g.H : g.W) + 'px'; caja.style.height = (g.parada ? g.W : g.H) + 'px';
+        caja.style.setProperty('--giro', g.giro + 'deg');                 // parada: lo de atrás se lee derecho
+        if(cajaHola){                                                     // el "HOLA!" de atrás, del mismo tamaño que adelante
+          const fs = parseFloat(getComputedStyle(hwBox).fontSize) * g.s;
+          cajaHola.style.fontSize = fs.toFixed(2) + 'px'; caja.style.padding = (6 + fs * .72 + Math.max(18, fs * 1.1)).toFixed(1) + 'px';
+        }
+        ubicarCruz(); ajustar(); alinearCruz();
+      }
+      function ubicarCruz(){                                              // a la derecha, con el mismo margen que el título a la izquierda
+        const cs = getComputedStyle(caja), S = cruz.offsetWidth || 32, aire = S * .2;   // la X dibujada deja un 20% de aire en su caja
+        caja.style.setProperty('--x-der', (parseFloat(cs.paddingRight) - aire).toFixed(1) + 'px');
+        caja.style.setProperty('--x-hueco', (S - aire + 10).toFixed(1) + 'px');
+      }
+      function alinearCruz(){                                             // a la altura de la primera línea del título
+        const cs = getComputedStyle(caja), ct = getComputedStyle(titulo), S = cruz.offsetWidth || 32;
+        const lh = parseFloat(ct.lineHeight) || parseFloat(ct.fontSize) * 1.05;
+        caja.style.setProperty('--x-arriba', (parseFloat(cs.paddingTop) + (lh - S) / 2).toFixed(1) + 'px');
+      }
+      function ajustar(){                                                 // si lo de atrás no entra, achica un poco las letras
+        let f = 1; caja.style.setProperty('--f', '1');
+        while(f > .72 && (caja.scrollHeight > caja.clientHeight + 1 || caja.scrollWidth > caja.clientWidth + 1)){ f -= .04; caja.style.setProperty('--f', f.toFixed(2)); }
+      }
+      // la animación, cuadro por cuadro: se levanta (crece un poco y sube en un arco), viaja al medio, se da vuelta y se acomoda
+      const sale3 = t => 1 - Math.pow(1 - t, 3);
+      // la animación, cuadro por cuadro. m: cuánto está en la mano (0 en la mesa, 1 en el medio); f: cuánto se dio vuelta.
+      // Al abrir se levanta, viaja al medio y se da vuelta; al cerrar arranca enseguida: se da vuelta mientras vuelve
+      // a su lugar y se apoya suave. Si estaba inclinada, se endereza en el camino
+      function cuadros(g, lad, cierre, base, suelto){
+        const P = 2 * Math.max(g.W, g.H), k0 = g.esc / g.s, arco = -Math.min(48, g.vh * .06);
+        const c = [], so = [], fo = [];
+        const sx = suelto ? suelto.x : 0, sy = suelto ? suelto.y : 0, sr = suelto ? suelto.r : 0, sf = suelto ? suelto.f : 1;   // si la soltaste corrida, arranca de ahí
+        for(let i = 0; i <= N; i++){
+          const t = i / N;
+          const m = cierre ? 1 - sale3(t) : suave3(t), f = cierre ? 1 - sale3(entre(t / .85)) : suave2(entre(t / .9));
+          const q = lad ? 1 - suave2(entre(t / .45)) : 0, sube = Math.sin(Math.PI * m);
+          const K = lerp(k0, 1, m) * (1 + .08 * sube);
+          const X = (g.dx + g.hx) * (1 - m) + sx * m, Y = (g.dy + g.hy) * (1 - m) + arco * sube + (lad ? lad.y * q : 0) + sy * m;
+          const ry = lerp(g.hry, -180, f) + (lad ? lad.ry * q : 0), rx = g.hrx * (1 - m) + (lad ? lad.rx * q : 0), rz = lerp(g.rot, g.fin, m) + 4 * sube;
+          c.push({ transform: 'translate(' + X.toFixed(2) + 'px,' + Y.toFixed(2) + 'px) rotate(' + (sr * m).toFixed(2) + 'deg) scale(' + K.toFixed(4) + ') perspective(' + P.toFixed(0) + 'px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg)' });
+          // la sombra queda en el piso: no gira en 3D y se angosta cuando la carta está de canto; solo se ve cerca de la mesa
+          const alto = m + .6 * sube, co = Math.cos(ry * Math.PI / 180);
+          let ancho = co > 0 ? co * g.Wf / g.W : co;
+          if(Math.abs(ancho) < .02) ancho = ancho < 0 ? -.02 : .02;
+          so.push({ transform: 'translate(' + (g.dx * (1 - m) + sx * m + 4 + 6 * alto).toFixed(2) + 'px,' + (g.dy * (1 - m) + sy * m + arco * sube + 5 + 7 * alto).toFixed(2) + 'px) scale(' + K.toFixed(4) + ') scaleX(' + ancho.toFixed(3) + ') rotate(' + rz.toFixed(2) + 'deg)', opacity: +(1 - suave2(entre(m / .15))).toFixed(3) });
+          fo.push({ opacity: +(((base || 0) + (1 - (base || 0)) * suave2(entre(m / .7))) * sf).toFixed(3) });
+        }
+        return { c, so, fo };
+      }
+      function correr(fr, dur, alReves){
+        anims.forEach(a => a.cancel());
+        const op = { duration: dur, easing: 'linear', fill: 'both' }, orden = a => alReves ? a.slice().reverse() : a;
+        vuelo = { c: orden(fr.c), so: orden(fr.so) };                    // por si hay que dejarla terminar sola (soltar)
+        anims = [carta.animate(vuelo.c, op), sombra.animate(vuelo.so, op), fondo.animate(orden(fr.fo), op)];
+        return anims[0].finished;
+      }
+      function quieta(g, l){                                              // grande en el medio, sin animación (l: cuánto está inclinada)
+        anims.forEach(a => a.cancel()); anims = [];
+        l = l || { rx: 0, ry: 0, y: 0 };
+        carta.style.transform = 'translate(' + arr.x.toFixed(2) + 'px,' + (l.y + arr.y).toFixed(2) + 'px) rotate(' + arr.r.toFixed(2) + 'deg) scale(1) perspective(' + (2 * Math.max(g.W, g.H)).toFixed(0) + 'px) rotateX(' + l.rx.toFixed(2) + 'deg) rotateY(' + (-180 + l.ry).toFixed(2) + 'deg) rotateZ(' + g.fin + 'deg)';
+        sombra.style.transform = 'translate(' + (10 - l.ry * .5).toFixed(2) + 'px,' + (12 + l.rx * .5 - l.y * .6).toFixed(2) + 'px) scale(1) scaleX(-1) rotate(' + g.fin + 'deg)';
+        sombra.style.opacity = '0';
+        fondo.style.opacity = (1 - Math.min(.4, Math.hypot(arr.x, arr.y) / 600)).toFixed(3);
+      }
+      function abrir(tile){
+        if(estado === 'cerrando' && tile !== actual) soltar();             // se estaba cerrando otra: esa termina sola, por debajo
+        if(estado !== 'cerrada') return true;
+        const info = tile.querySelector('.proj-info');
+        if(!info) return false;
+        estado = 'abriendo'; actual = tile;
+        const base = mesa.classList.contains('open') ? (parseFloat(getComputedStyle(fondo).opacity) || 0) : 0;
+        const g = geo = medidas(tile, tile.classList.contains('hov'));
+        // adelante: una copia de la tarjeta, tal cual se ve
+        const c = tile.cloneNode(true);
+        ['id', 'style', 'tabindex', 'role', 'aria-haspopup', 'data-href', 'href'].forEach(a => c.removeAttribute(a));
+        c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+        c.classList.remove('flota', 'arriba');
+        c.style.cssText = 'min-height:0;max-height:none;aspect-ratio:auto;rotate:none;scale:none;transition:none;box-shadow:0 0 0 2px #000';
+        frente.replaceChildren(c);
+        // atrás: la información, sobre la misma foto (o el mismo color) de la tarjeta
+        const esHola = tile.classList.contains('c-hello'), cs = getComputedStyle(tile);
+        dorso.classList.toggle('es-hola', esHola); carta.classList.toggle('es-hola', esHola);
+        dorso.style.setProperty('--img', cs.getPropertyValue('--img').trim() || 'none');
+        const liso = (cs.getPropertyValue('--dorso') || '').trim() || '#0d1117', rgb = aRgb(liso);
+        dorso.style.background = liso;                                    // atrás, un color liso: el que más aparece en la portada
+        carta.classList.toggle('claro', luz(rgb) > .19);                  // con letras oscuras se lee mejor que con blancas
+        carta.classList.toggle('amarilla', Math.hypot(rgb[0] - 255, rgb[1] - 212, rgb[2] - 59) < 90);   // casi del color del botón
+        const Lf = luz(rgb), blancas = 1.05 / (Lf + .05) >= (Lf + .05) / .0556;   // etiquetas blancas o negras: las que más contrastan con las letras
+        carta.style.setProperty('--pill-fondo', blancas ? '#fff' : '#111'); carta.style.setProperty('--pill-letra', liso);
+        carta.style.setProperty('--x-color', blancas ? '#fff' : '#111');
+        titulo.textContent = (info.querySelector('.pi-titulo') || tile.querySelector('.t-h')).textContent;
+        desc.textContent = info.querySelector('.pi-desc').textContent;
+        datos.replaceChildren(...[...info.querySelectorAll('.pi-datos li')].map(li => { const x = document.createElement('li'); x.textContent = li.textContent; return x; }));
+        irTexto.textContent = info.querySelector('.pi-ir').textContent;
+        ir.href = tile.getAttribute('data-href') || '#';
+        cruz.setAttribute('aria-label', LANG === 'en' ? 'Close' : 'Cerrar');
+        caja.style.padding = '';
+        if(esHola && hwBox){                                              // la de bienvenida: atrás también la recorre "HOLA!HOLA!..."
+          cajaHola = document.createElement('div'); cajaHola.className = 'hola-borde'; cajaHola.setAttribute('aria-hidden', 'true');
+          caja.prepend(cajaHola);
+        }
+        colocar(g);
+        if(cajaHola){
+          borde = bordeHola(cajaHola, 'holaCaminoCarta', { vel: 42 * g.s, radio: g.radio * g.s });
+          borde.palabra(hwBox.getAttribute('data-palabra-' + LANG) || 'HOLA!');
+        }
+        // la tarjeta de la grilla queda vacía mientras la carta está en la mano
+        document.querySelectorAll('.bento > .piso').forEach(pi => { pi.style.display = 'none'; });
+        tile.style.visibility = 'hidden';
+        mesa.classList.add('open'); mesa.classList.remove('cerrando'); mesa.setAttribute('aria-hidden', 'false');
+        if(esHola) medir('hola_abierto'); else medir('proyecto_abierto', { proyecto: tile.dataset.link });
+        const listo = () => { quieta(geo); estado = 'abierta'; carta.focus({ preventScroll: true }); ladear(); };   // sin X a la vista: el foco va a la carta (Esc la cierra)
+        if(quieto) listo(); else correr(cuadros(g, null, false, base), ABRE, false).then(listo, () => {});
+        return true;
+      }
+      // la carta vuelve nítida (como estaba con el mouse encima): la tarjeta aparece igual de nítida y se difumina despacio
+      function suavizar(t){
+        if(t.classList.contains('hov')) return;
+        t.classList.add('recien', 'sin-trans');                         // nítida ya, sin transición...
+        getComputedStyle(t, '::after').filter; getComputedStyle(t, '::before').getPropertyValue('--o2');
+        requestAnimationFrame(() => { t.classList.remove('sin-trans'); requestAnimationFrame(() => t.classList.remove('recien')); });   // ...y después se difumina despacio
+      }
+      function soltar(){
+        const tile = actual, a0 = anims[0], gc = carta.cloneNode(true), gs = sombra.cloneNode(true), suf = '-f' + (++nf);
+        gc.querySelectorAll('[id]').forEach(e => {                        // la copia no repite ids (el HOLA! de atrás usa el suyo)
+          const v = e.id + suf;
+          gc.querySelectorAll('[href="#' + e.id + '"]').forEach(h => h.setAttribute('href', '#' + v));
+          e.id = v;
+        });
+        ['role', 'aria-modal', 'aria-labelledby'].forEach(a => gc.removeAttribute(a));
+        gc.setAttribute('aria-hidden', 'true'); gc.inert = true;
+        gc.classList.add('fantasma'); gs.classList.add('fantasma');
+        mesa.insertBefore(gs, sombra); mesa.insertBefore(gc, sombra);     // arriba del fondo y debajo de la carta nueva
+        const op = { duration: CIERRA, easing: 'linear', fill: 'both' }, t = a0 ? (a0.currentTime || 0) : CIERRA;
+        const va = vuelo ? [gc.animate(vuelo.c, op), gs.animate(vuelo.so, op)] : [];
+        va.forEach(a => { a.currentTime = t; });
+        fondo.style.opacity = getComputedStyle(fondo).opacity;            // el fondo queda donde estaba: la carta nueva lo vuelve a subir
+        anims.forEach(a => a.cancel()); anims = [];
+        carta.style.transform = ''; sombra.style.transform = ''; sombra.style.opacity = '';
+        frente.replaceChildren();
+        if(borde){ borde.quitar(); borde = null; }
+        if(cajaHola){ cajaHola.remove(); cajaHola = null; }
+        estado = 'cerrada'; actual = null;
+        mesa.classList.remove('cerrando');
+        const sacar = () => { gc.remove(); gs.remove(); };
+        Promise.all(va.map(a => a.finished)).then(() => {
+          const cg = gc.querySelector('.frente > .tile');
+          if(actual !== tile){ if(cg && cg.classList.contains('hov')) suavizar(tile); tile.style.visibility = ''; }   // ya apoyada: vuelve la tarjeta de la grilla, y la copia se desvanece
+          return Promise.all([gc, gs].map(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' }).finished));
+        }).then(sacar, sacar);
+      }
+      function cerrar(){ cerrarDesde(null); }
+      function cerrarDesde(suelto){                                       // suelto: dónde estaba al soltarla (si la tiraste), para volver desde ahí
+        if(estado !== 'abierta') return;
+        estado = 'cerrando';
+        agarre = null; carta.classList.remove('agarrada'); arr = { x: 0, y: 0, r: 0 }; arrV = { x: 0, y: 0 };
+        mesa.classList.add('cerrando');                                   // mientras se cierra, se puede tocar otra tarjeta
+        const tile = actual, g = geo = medidas(tile, false);
+        const l0 = { rx: lad.rx, ry: lad.ry, y: lad.y }; frenarLado(); lad = { rx: 0, ry: 0, y: 0 };
+        colocar(g); quieta(g, l0);
+        const fin = () => {
+          mesa.classList.remove('open', 'cerrando'); mesa.setAttribute('aria-hidden', 'true');
+          if(frente.firstElementChild && frente.firstElementChild.classList.contains('hov')) suavizar(tile);
+          tile.style.visibility = '';
+          anims.forEach(a => a.cancel()); anims = [];
+          carta.style.transform = ''; sombra.style.transform = ''; sombra.style.opacity = ''; fondo.style.opacity = '';
+          frente.replaceChildren();
+          if(borde){ borde.quitar(); borde = null; }
+          if(cajaHola){ cajaHola.remove(); cajaHola = null; }
+          estado = 'cerrada'; actual = null;
+          tile.focus({ preventScroll: true });
+        };
+        if(quieto) fin(); else correr(cuadros(g, l0, true, undefined, suelto), CIERRA, false).then(fin, () => {});
+      }
+      cruz.addEventListener('click', cerrar);
+      mesa.addEventListener('click', e => { if(!carta.contains(e.target)) cerrar(); });   // tocando afuera
+      document.addEventListener('keydown', e => { if(e.key === 'Escape') cerrar(); });
+      ir.addEventListener('click', () => {
+        if(actual && actual.classList.contains('c-hello')) medir('whatsapp', { desde: 'ventana' });
+        else medir('proyecto_visitado', { proyecto: actual && actual.dataset.link });
+      });
+      let cuadro = 0;                                                     // si cambia el tamaño de la pantalla, se vuelve a acomodar
+      window.addEventListener('resize', () => {
+        if(estado !== 'abierta') return;
+        cancelAnimationFrame(cuadro);
+        cuadro = requestAnimationFrame(() => { if(estado !== 'abierta') return; geo = medidas(actual, false); colocar(geo); quieta(geo, lad); });
+      });
+      // abierta, la carta se inclina un poco siguiendo al mouse, como si la tuvieras en la mano (en celulares flota apenas)
+      let lad = { rx: 0, ry: 0, y: 0 }, rafL = 0, ptr = null;
+      const conMouse = window.matchMedia('(hover:hover)').matches;
+      let sobreBoton = false;
+      mesa.addEventListener('pointermove', e => { ptr = { x: e.clientX, y: e.clientY }; sobreBoton = !!(e.target.closest && e.target.closest('a, button')); });
+      mesa.addEventListener('pointerleave', () => { ptr = null; });
+      function ladear(){ if(!rafL && !quieto) rafL = requestAnimationFrame(pasoLado); }
+      function frenarLado(){ cancelAnimationFrame(rafL); rafL = 0; }
+      function pasoLado(t){
+        rafL = 0;
+        if(estado !== 'abierta') return;
+        let m = { rx: 0, ry: 0, y: 0 };
+        if(agarre) m = lad;                                                  // agarrada: no se inclina sola
+        else if(!conMouse){ const u = t / 1000; m = { rx: 1.4 * Math.sin(u * 1.3), ry: 2 * Math.sin(u * .9 + 1), y: -2 - 1.5 * Math.sin(u * 1.1) }; }
+        else if(sobreBoton) m = lad;                                        // sobre la X o el botón se queda quieta: así no se corre de abajo del mouse
+        else if(ptr){
+          const x = Math.max(-1, Math.min(1, (ptr.x - geo.vw / 2) / (geo.W / 2))), y = Math.max(-1, Math.min(1, (ptr.y - geo.vh / 2) / (geo.H / 2)));
+          m = { rx: -y * 3.5, ry: x * 4.5, y: -2 };
+        }
+        lad = { rx: lad.rx + (m.rx - lad.rx) * .12, ry: lad.ry + (m.ry - lad.ry) * .12, y: lad.y + (m.y - lad.y) * .12 };
+        quieta(geo, lad);
+        rafL = requestAnimationFrame(pasoLado);
+      }
+      // resorte: si la soltaste antes del límite, vuelve a su lugar (se suma al paso de la inclinación)
+      const pasoLadoViejo = pasoLado;
+      pasoLado = function(t){
+        if(!agarre && (arr.x || arr.y || arrV.x || arrV.y)){
+          arrV.x = (arrV.x - arr.x * .18) * .74; arrV.y = (arrV.y - arr.y * .18) * .74;
+          arr.x += arrV.x; arr.y += arrV.y; arr.r = Math.max(-14, Math.min(14, arr.x * .045));
+          if(Math.abs(arr.x) < .2 && Math.abs(arr.y) < .2 && Math.abs(arrV.x) < .2 && Math.abs(arrV.y) < .2){ arr = { x: 0, y: 0, r: 0 }; arrV = { x: 0, y: 0 }; }
+        }
+        return pasoLadoViejo(t);
+      };
+
+      // ---- AGARRAR Y TIRAR: manteniendo apretado la carta se mueve con el dedo o el mouse. Si la tirás (lejos o rápido),
+      //      vuelve rápido a su lugar de la grilla, como cuando la cerrás, desde donde la soltaste; si la soltás antes del
+      //      límite, vuelve al medio ----
+      carta.addEventListener('pointerdown', e => {
+        if(estado !== 'abierta' || agarre || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        if(e.target.closest && e.target.closest('a, button')) return;          // el botón y la X funcionan como siempre
+        agarre = { id: e.pointerId, x0: e.clientX - arr.x, y0: e.clientY - arr.y, pts: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] };
+        arrV = { x: 0, y: 0 };
+        try { carta.setPointerCapture(e.pointerId); } catch(_){}
+        carta.classList.add('agarrada');
+        ladear();
+      });
+      carta.addEventListener('pointermove', e => {
+        if(!agarre || e.pointerId !== agarre.id) return;
+        arr.x = e.clientX - agarre.x0; arr.y = e.clientY - agarre.y0;
+        arr.r = Math.max(-14, Math.min(14, arr.x * .045));                    // se ladea un poco hacia donde la llevás
+        agarre.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+        while(agarre.pts.length > 2 && e.timeStamp - agarre.pts[0].t > 90) agarre.pts.shift();
+        if(quieto) quieta(geo, lad);                                           // sin animaciones también se mueve con el dedo
+      });
+      const largar = e => {
+        if(!agarre || (e && e.pointerId !== undefined && e.pointerId !== agarre.id)) return;
+        const pts = agarre.pts, a = pts[0], b = pts[pts.length - 1], dt = Math.max(1, b.t - a.t);
+        const quietoAlSoltar = e && e.timeStamp - b.t > 90;                    // si te quedaste quieto antes de soltar, no hay tirón
+        const vx = quietoAlSoltar ? 0 : (b.x - a.x) / dt, vy = quietoAlSoltar ? 0 : (b.y - a.y) / dt, vel = Math.hypot(vx, vy), dist = Math.hypot(arr.x, arr.y);
+        agarre = null; carta.classList.remove('agarrada');
+        const limite = Math.min(140, Math.max(80, .3 * Math.min(geo.W, geo.H)));
+        const afuera = vx * arr.x + vy * arr.y > 0;
+        if(dist > limite || (vel > .6 && dist > 24 && afuera)) tirar();
+        else if(quieto){ arr = { x: 0, y: 0, r: 0 }; quieta(geo, lad); }
+        else { arrV = { x: vx * 16, y: vy * 16 }; ladear(); }                    // vuelve con un resorte
+      };
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => carta.addEventListener(n, largar));
+      // la tiraste: vuelve rápido a su lugar de la grilla, como cuando la cerrás, pero arrancando desde donde la soltaste
+      function tirar(){
+        if(estado !== 'abierta') return;
+        cerrarDesde({ x: arr.x, y: arr.y, r: arr.r, f: parseFloat(getComputedStyle(fondo).opacity) || 1 });
+      }
+      window.abrirCarta = abrir;
+    })();
+
+    // ---- Textos cuadrados: van justificados y con corte de palabras. Regla del 70%: si la última línea llega al 70% del
+    //      ancho, también se estira y el texto queda como un bloque; si es más corta, queda con su alineación de siempre
+    //      (así no se abren huecos enormes cuando abajo quedan dos palabras). Un texto de una sola línea nunca se estira.
+    //      Se vuelve a medir si cambia el tamaño o el texto ----
+    (function(){
+      const LIMITE = .7;
+      document.querySelectorAll('.proj-desc, .dc-desc, .pm-desc, .modal p').forEach(el => el.classList.add('cuadra'));
+      const lista = () => [...document.querySelectorAll('.cuadra')];
+      // dónde está algo en la página sin contar giros ni escalas: así se mide igual aunque la carta esté dada vuelta
+      const xDe = n => { let x = 0; while(n){ x += n.offsetLeft; const p = n.offsetParent; if(p) x += p.clientLeft; n = p; } return x; };
+      const yDe = n => { let y = 0; while(n){ y += n.offsetTop; const p = n.offsetParent; if(p) y += p.clientTop; n = p; } return y; };
+      function primerTexto(el){
+        const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+        while((n = w.nextNode())) if(/\S/.test(n.data)) return n;
+        return null;
+      }
+      function ultimoTexto(el){
+        const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let u = null, n;
+        while((n = w.nextNode())) if(/\S/.test(n.data)) u = n;
+        return u;
+      }
+      let mo = null, pend = 0;
+      function cuadrar(){
+        const els = lista().filter(el => el.offsetWidth > 0);
+        if(mo) mo.disconnect();
+        els.forEach(el => el.classList.add('midiendo'));                 // para medir, la última línea va a la izquierda
+        const marcas = els.map(el => {                                    // una marca justo después de la última letra
+          const t = ultimoTexto(el); if(!t) return null;
+          const resto = t.splitText(t.data.replace(/\s+$/, '').length), m = document.createElement('span');
+          t.parentNode.insertBefore(m, resto); return m;
+        });
+        const inicios = els.map(el => {                                   // y otra antes de la primera, para saber si hay más de una línea
+          const t = primerTexto(el); if(!t) return null;
+          const resto = t.splitText(t.data.search(/\S/)), m = document.createElement('span');
+          t.parentNode.insertBefore(m, resto); return m;
+        });
+        const varias = els.map((el, i) => !!(marcas[i] && inicios[i]) && yDe(marcas[i]) - yDe(inicios[i]) > 2);
+        const largo = els.map((el, i) => {
+          const m = marcas[i]; if(!m) return 0;
+          const cs = getComputedStyle(el), pl = parseFloat(cs.paddingLeft) || 0, ancho = el.clientWidth - pl - (parseFloat(cs.paddingRight) || 0);
+          return ancho > 0 ? (xDe(m) - xDe(el) - el.clientLeft - pl) / ancho : 0;
+        });
+        [...marcas, ...inicios].forEach(m => { if(!m) return; const p = m.parentNode; m.remove(); p.normalize(); });
+        els.forEach((el, i) => { el.classList.remove('midiendo'); el.classList.toggle('lleno', varias[i] && largo[i] >= LIMITE); });
+        lista().forEach(el => mo.observe(el, { childList: true, characterData: true, subtree: true }));
+      }
+      const luego = () => { if(!pend) pend = requestAnimationFrame(() => { pend = 0; cuadrar(); }); };
+      mo = new MutationObserver(luego);
+      const ro = new ResizeObserver(luego); lista().forEach(el => ro.observe(el));
+      if(document.fonts) document.fonts.ready.then(luego);
+      window.cuadrarTextos = luego;
+      luego();
+    })();
+
+    // ---- GUARDADO, SIN USAR: el shader "Mesh drift" de 21st.dev (manchas rojas que se mueven rápido, con grano) para la
+    //      tarjeta de bienvenida. No se carga ni dibuja nada hasta que alguien llame a window.shaderHola.encender();
+    //      window.shaderHola.apagarLuego() lo apaga despacio. Si no hay WebGL, no pasa nada y queda el rojo ----
+    (function(){
+      const tile = document.querySelector('.bento > .tile.c-hello');
+      if(!tile) return;
+      const COLORES = ['#1a0606', '#8f1d1d', '#e0393e', '#ffb199'], VEL = 1.45, GRANO = .091;   // 4 · Rojo, rápido, grano como el original
+      const VERT = 'attribute vec2 a_position;\nvoid main() {\n  gl_Position = vec4(a_position, 0.0, 1.0);\n}';
+      const FRAG = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec3 u_colors[8];
+uniform vec4 u_scene;
+uniform vec4 u_shape;
+uniform vec4 u_surface;
+uniform vec4 u_finish;
+uniform vec4 u_transform;
+uniform vec4 u_space;
+uniform vec4 u_cursor;
+#define u_resolution u_scene.xy
+#define u_time u_scene.z
+#define u_colorCount u_scene.w
+#define u_scale u_shape.x
+#define u_intensity u_shape.y
+#define u_paramA u_shape.z
+#define u_warp u_shape.w
+#define u_detail u_surface.x
+#define u_contrast u_surface.y
+#define u_brightness u_surface.z
+#define u_saturation u_surface.w
+#define u_hue u_finish.x
+#define u_vignette u_finish.y
+#define u_blur u_finish.z
+#define u_grain u_finish.w
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+#define u_seed u_transform.x
+#else
+#define u_seed mod(u_transform.x, 31.0)
+#endif
+#define u_rotate u_transform.y
+#define u_drift u_transform.z
+#define u_oklab u_transform.w
+#define u_offset u_space.xy
+#define u_mouse u_space.zw
+#define u_cursorPresence u_cursor.x
+#define u_cursorEffect u_cursor.y
+#define u_cursorStrength u_cursor.z
+#define u_cursorRadius u_cursor.w
+float hash21(vec2 p) {
+#ifndef GL_FRAGMENT_PRECISION_HIGH
+  p = mod(p, 31.0);
+#endif
+  p = fract(p * vec2(234.34, 435.345));
+  p += dot(p, p + 34.23);
+  return fract(p.x * p.y);
+}
+float grainHash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+vec2 hash22(vec2 p) {
+#ifndef GL_FRAGMENT_PRECISION_HIGH
+  p = mod(p, 31.0);
+#endif
+  float n = sin(dot(p, vec2(41.0, 289.0)));
+  return fract(vec2(15731.743, 7892.321) * n);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+    u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    v += a * noise(p);
+    p = p * 2.03 + vec2(17.0, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+vec3 srgbToLinear(vec3 c) {
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)),
+    step(0.04045, c));
+}
+vec3 linearToSrgb(vec3 c) {
+  return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055,
+    step(0.0031308, c));
+}
+vec3 linToOklab(vec3 c) {
+  float l = 0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b;
+  float m = 0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b;
+  float s = 0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b;
+  l = pow(max(l, 0.0), 1.0 / 3.0);
+  m = pow(max(m, 0.0), 1.0 / 3.0);
+  s = pow(max(s, 0.0), 1.0 / 3.0);
+  return vec3(
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
+}
+vec3 oklabToLin(vec3 c) {
+  float l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;
+  float m = c.x - 0.1055613458 * c.y - 0.0638541728 * c.z;
+  float s = c.x - 0.0894841775 * c.y - 1.2914855480 * c.z;
+  l = l * l * l; m = m * m * m; s = s * s * s;
+  return vec3(
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+}
+vec3 mixColour(vec3 a, vec3 b, float t) {
+  if (u_oklab > 0.5) {
+    vec3 la = linToOklab(srgbToLinear(a));
+    vec3 lb = linToOklab(srgbToLinear(b));
+    return clamp(linearToSrgb(oklabToLin(mix(la, lb, t))), 0.0, 1.0);
+  }
+  return mix(a, b, t);
+}
+vec3 palette(float x) {
+  float n = max(u_colorCount - 1.0, 1.0);
+  float f = clamp(x, 0.0, 1.0) * n;
+  vec3 col = u_colors[0];
+  for (int i = 0; i < 7; i++) {
+    if (float(i) < n)
+      col = mixColour(col, u_colors[i + 1],
+        smoothstep(0.0, 1.0, clamp(f - float(i), 0.0, 1.0)));
+  }
+  return col;
+}
+vec3 hueRotate(vec3 col, float a) {
+  const mat3 toYIQ = mat3(0.299, 0.596, 0.211,
+                          0.587, -0.274, -0.523,
+                          0.114, -0.322, 0.312);
+  const mat3 toRGB = mat3(1.0, 1.0, 1.0,
+                          0.956, -0.272, -1.106,
+                          0.621, -0.647, 1.703);
+  vec3 yiq = toYIQ * col;
+  float ca = cos(a), sa = sin(a);
+  yiq = vec3(yiq.x, yiq.y * ca - yiq.z * sa, yiq.y * sa + yiq.z * ca);
+  return toRGB * yiq;
+}
+vec3 shade(vec2 uv, vec2 p, float t) {
+  vec3 acc = u_colors[0] * 0.15;
+  float total = 0.15;
+  for (int i = 0; i < 8; i++) {
+    if (float(i) >= u_colorCount) break;
+    float fi = float(i);
+    vec2 c = vec2(
+      sin(t * (0.21 + fi * 0.071) + fi * 2.4 + u_seed),
+      cos(t * (0.17 + fi * 0.093) + fi * 1.7)) * (0.45 + u_intensity * 0.35);
+    float w = exp(-dot(p - c, p - c) * 6.0);
+    acc += u_colors[i] * w;
+    total += w;
+  }
+  return acc / total;
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+  vec2 screenUv = uv;
+  vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution.xy)
+    / min(u_resolution.x, u_resolution.y);
+  float cursorMask = 0.0;
+  if (u_cursorPresence > 0.001) {
+    vec2 cursor = (0.5 * u_mouse * u_resolution.xy)
+      / min(u_resolution.x, u_resolution.y);
+    vec2 cursorDelta = p - cursor;
+    if (u_cursorEffect < 0.5) {
+      p += cursor * u_cursorPresence * u_cursorStrength * 0.55;
+    } else {
+      float cursorDistance = length(cursorDelta);
+      vec2 cursorDirection = cursorDelta / max(cursorDistance, 0.0001);
+      cursorMask = u_cursorPresence
+        * (1.0 - smoothstep(0.0, u_cursorRadius, cursorDistance));
+      if (u_cursorEffect < 1.5) {
+        p -= cursorDirection * cursorMask * u_cursorStrength * 0.24;
+      } else if (u_cursorEffect < 2.5) {
+        float cursorAngle = cursorMask * u_cursorStrength * 2.2;
+        float cc = cos(cursorAngle), cs = sin(cursorAngle);
+        p = cursor + mat2(cc, -cs, cs, cc) * cursorDelta;
+      } else if (u_cursorEffect < 3.5) {
+        float ripple = sin(
+          cursorDistance / max(u_cursorRadius, 0.001) * 18.0 - u_time * 5.0);
+        p -= cursorDirection * ripple * cursorMask * u_cursorStrength * 0.07;
+      }
+    }
+  }
+  uv = p * min(u_resolution.x, u_resolution.y) / u_resolution.xy + 0.5;
+  p *= u_scale;
+  if (abs(u_rotate) > 0.0001) {
+    float cr = cos(u_rotate), sr = sin(u_rotate);
+    p = mat2(cr, -sr, sr, cr) * p;
+  }
+  p += u_offset;
+  if (u_drift > 0.0001)
+    p += u_drift * vec2(sin(u_time * 0.31), cos(u_time * 0.23));
+  if (u_warp > 0.0) {
+    p += u_warp * (vec2(
+      fbm(p * u_detail + u_seed),
+      fbm(p * u_detail + vec2(5.2, 1.3))) - 0.5);
+  }
+  vec3 col;
+  if (u_blur > 0.0) {
+    float e = u_blur;
+    float pe = e * u_scale;
+    vec2 uvE = vec2(e) * min(u_resolution.x, u_resolution.y) / u_resolution.xy;
+    col  = shade(uv, p, u_time) * 0.36;
+    col += shade(uv + vec2(uvE.x, 0.0), p + vec2(pe, 0.0), u_time) * 0.16;
+    col += shade(uv - vec2(uvE.x, 0.0), p - vec2(pe, 0.0), u_time) * 0.16;
+    col += shade(uv + vec2(0.0, uvE.y), p + vec2(0.0, pe), u_time) * 0.16;
+    col += shade(uv - vec2(0.0, uvE.y), p - vec2(0.0, pe), u_time) * 0.16;
+  } else {
+    col = shade(uv, p, u_time);
+  }
+  if (abs(u_contrast - 1.0) > 0.0001)
+    col = (col - 0.5) * u_contrast + 0.5;
+  if (abs(u_saturation - 1.0) > 0.0001) {
+    float luma = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(luma), col, u_saturation);
+  }
+  if (abs(u_hue) > 0.0001)
+    col = hueRotate(col, u_hue);
+  if (abs(u_brightness) > 0.0001)
+    col += u_brightness;
+  if (u_vignette > 0.0001) {
+    float vd = length(screenUv - 0.5) * 1.41421356;
+    col *= 1.0 - u_vignette * smoothstep(0.35, 1.0, vd);
+  }
+  if (u_cursorPresence > 0.001 && u_cursorEffect > 3.5)
+    col += (vec3(0.18) + col * 0.12) * cursorMask * u_cursorStrength;
+  if (u_grain > 0.0001)
+    col += (grainHash(
+      gl_FragCoord.xy + vec2(u_seed * 17.0, u_seed * 31.0)) - 0.5) * u_grain;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+      let lienzo = null, gl = null, escena = null, fallo = false, activo = false, apagar = 0, quitar = 0;
+      let t = Math.random() * 40, antes = null, raf = 0, aLaVista = true, visible = !document.hidden;
+      function iniciar(){
+        if(lienzo) return true;
+        if(fallo) return false;
+        const c = document.createElement('canvas'); c.className = 'hola-shader'; c.setAttribute('aria-hidden', 'true');
+        const x = c.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+        if(!x){ fallo = true; return false; }
+        const sh = (tipo, src) => { const o = x.createShader(tipo); x.shaderSource(o, src); x.compileShader(o); return o; };
+        const pr = x.createProgram(), vs = sh(x.VERTEX_SHADER, VERT), fs = sh(x.FRAGMENT_SHADER, FRAG);
+        x.attachShader(pr, vs); x.attachShader(pr, fs); x.linkProgram(pr);
+        if(!x.getProgramParameter(pr, x.LINK_STATUS)){ fallo = true; return false; }
+        x.deleteShader(vs); x.deleteShader(fs); x.useProgram(pr);
+        const buf = x.createBuffer(); x.bindBuffer(x.ARRAY_BUFFER, buf); x.bufferData(x.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), x.STATIC_DRAW);
+        const loc = x.getAttribLocation(pr, 'a_position'); x.enableVertexAttribArray(loc); x.vertexAttribPointer(loc, 2, x.FLOAT, false, 0, 0);
+        const U = k => x.getUniformLocation(pr, 'u_' + k);
+        const cols = COLORES.map(h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; });
+        while(cols.length < 8) cols.push(cols[cols.length - 1]);
+        x.uniform3fv(U('colors'), new Float32Array(cols.flat()));
+        x.uniform4f(U('shape'), 1.16, .34, .5, 0);
+        x.uniform4f(U('surface'), 2.4, 1.158, -.04, 1);                 // apenas más oscuro, para que la frase se lea
+        x.uniform4f(U('finish'), 0, 0, 0, GRANO);
+        x.uniform4f(U('transform'), 1453, 0, 0, 0);
+        x.uniform4f(U('space'), 0, 0, 0, 0);
+        x.uniform4f(U('cursor'), 0, 2, .65, .46);
+        escena = U('scene'); gl = x; lienzo = c;
+        tile.insertBefore(c, tile.firstChild);
+        new ResizeObserver(() => { antes = null; pedir(); }).observe(c);
+        new IntersectionObserver(v => { aLaVista = v[0].isIntersecting; pedir(); }).observe(c);
+        c.addEventListener('webglcontextlost', e => { e.preventDefault(); fallo = true; activo = false; tile.classList.remove('con-shader'); c.remove(); lienzo = null; });
+        return true;
+      }
+      function medir(){
+        const r = lienzo.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rw = Math.max(1, Math.round(r.width * dpr)), rh = Math.max(1, Math.round(r.height * dpr)), k = Math.min(1, Math.sqrt(2e6 / (rw * rh)));
+        const w = Math.max(1, Math.round(rw * k)), h = Math.max(1, Math.round(rh * k));
+        if(lienzo.width !== w || lienzo.height !== h){ lienzo.width = w; lienzo.height = h; gl.viewport(0, 0, w, h); }
+      }
+      function cuadro(now){
+        raf = 0;
+        if(!lienzo || !activo || !aLaVista || !visible){ antes = null; return; }
+        const dt = antes === null ? 0 : Math.min((now - antes) / 1000, .1); antes = now;
+        t += dt * VEL;
+        medir();
+        gl.uniform4f(escena, lienzo.width, lienzo.height, t, COLORES.length);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        pedir();
+      }
+      function pedir(){ if(!raf && activo) raf = requestAnimationFrame(cuadro); }
+      document.addEventListener('visibilitychange', () => { visible = !document.hidden; pedir(); });
+      window.shaderHola = {
+        lienzo: () => lienzo,
+        encender(){                                                     // la estrella va a toda velocidad
+          clearTimeout(apagar); clearTimeout(quitar);
+          if(!iniciar()) return;
+          activo = true; pedir();
+          requestAnimationFrame(() => tile.classList.add('con-shader')); // primero un cuadro dibujado, después aparece
+        },
+        apagarLuego(){                                                  // la estrella frenó: un rato más y se apaga despacio
+          clearTimeout(apagar); clearTimeout(quitar);
+          if(!activo) return;
+          apagar = setTimeout(() => {
+            tile.classList.remove('con-shader');
+            quitar = setTimeout(() => { activo = false; }, 1500);         // ya no se ve: deja de dibujar
+          }, 2600);
+        }
+      };
+    })();
+
+    // ---- Mientras la carta de bienvenida viaja (al abrirla o al cerrarla), su cara de adelante sigue viva: el HOLA! sigue
+    //      girando y, si está prendida la sorpresa, el shader se sigue moviendo. Antes quedaban congelados en el momento en
+    //      que se abrió y, al volver a su lugar, la animación "saltaba" ----
+    (function(){
+      const mesa = document.getElementById('cartaMesa'), anillo = document.querySelectorAll('#hwBox textPath');
+      if(!mesa || !anillo.length) return;
+      let raf = 0;
+      function paso(){
+        raf = 0;
+        mesa.querySelectorAll('.frente .hola-borde textPath').forEach((tp, i) => {
+          const o = anillo[i % anillo.length];
+          tp.setAttribute('startOffset', o.getAttribute('startOffset'));
+          if(tp.textContent !== o.textContent) tp.textContent = o.textContent;
+        });
+        const fuente = window.shaderHola && window.shaderHola.lienzo();
+        if(fuente) mesa.querySelectorAll('.frente canvas.hola-shader').forEach(c => { try { c.getContext('2d').drawImage(fuente, 0, 0, c.width, c.height); } catch(e){} });
+        if(mesa.classList.contains('open') || mesa.querySelector('.carta.fantasma')) raf = requestAnimationFrame(paso);
+      }
+      new MutationObserver(() => { if(!raf) raf = requestAnimationFrame(paso); }).observe(mesa, { attributes: true, attributeFilter: ['class'], childList: true });
+      new MutationObserver(() => { if(!raf) raf = requestAnimationFrame(paso); }).observe(mesa.querySelector('.frente'), { childList: true });
+    })();
+
+    // ---- El color de atrás de cada carta: el que más aparece en su foto de portada. Achica la foto a 64 px, junta los
+    //      colores parecidos y se queda con el grupo más grande (su promedio). Si no puede, queda el --dorso del CSS ----
+    (function(){
+      document.querySelectorAll('.bento > .tile.proj').forEach(tile => {
+        const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(tile).getPropertyValue('--img'));
+        if(!m || /^data:/.test(m[1])) return;
+        const im = new Image();
+        im.onload = () => {
+          try {
+            const k = 64 / Math.max(im.naturalWidth, im.naturalHeight), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+            const d = x.getImageData(0, 0, w, h).data, grupos = new Map();
+            for(let i = 0; i < d.length; i += 4){
+              const clave = (d[i] >> 5) << 6 | (d[i + 1] >> 5) << 3 | (d[i + 2] >> 5);
+              const v = grupos.get(clave) || [0, 0, 0, 0]; v[0] += d[i]; v[1] += d[i + 1]; v[2] += d[i + 2]; v[3]++; grupos.set(clave, v);
+            }
+            let mejor = null; grupos.forEach(v => { if(!mejor || v[3] > mejor[3]) mejor = v; });
+            if(mejor) tile.style.setProperty('--dorso', '#' + [0, 1, 2].map(j => Math.round(mejor[j] / mejor[3]).toString(16).padStart(2, '0')).join(''));
+          } catch(e){}
+        };
+        im.src = m[1];
+      });
+    })();
+
+    // ---- VENTANAS (proyectos, mail y currículum): se abren con un "pop" (aparecen chiquitas, se inflan un poco de más
+    //      y vuelven a su tamaño) y se cierran achicándose. Con "reducir movimiento" solo aparecen y desaparecen ----
+    (function(){
+      if(!document.documentElement.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      document.querySelectorAll('.modal-overlay').forEach(function(ov){
+        var box = ov.querySelector('.modal'), abierta = ov.classList.contains('open'), anim = null;
+        if(!box) return;
+        new MutationObserver(function(){
+          var ahora = ov.classList.contains('open');
+          if(ahora === abierta) return;
+          abierta = ahora;
+          if(anim) anim.cancel();
+          anim = ahora
+            ? box.animate([{transform:'scale(.5)', opacity:0}, {transform:'scale(1.07)', opacity:1, offset:.55}, {transform:'scale(.98)', opacity:1, offset:.8}, {transform:'scale(1)', opacity:1}],
+                          {duration:520, easing:'ease-out'})
+            : box.animate([{transform:'scale(1)', opacity:1}, {transform:'scale(1.05)', opacity:1, offset:.3}, {transform:'scale(.55)', opacity:0}],
+                          {duration:220, easing:'ease-in', fill:'forwards'});   // queda chiquita y escondida hasta la próxima vez
+        }).observe(ov, { attributes:true, attributeFilter:['class'] });
+      });
+    })();
+
+    // ---- Con una ventana abierta (mail, currículum o proyectos) el resto de la página no se mueve ----
     (function(){
       const ventanas = [...document.querySelectorAll('.modal-overlay')];
       const raiz = document.documentElement;
@@ -807,7 +2208,7 @@
     })();
 
     // ---- WhatsApp: anota cada clic en las métricas (el botón flotante y el link del Hola Mundo) ----
-    document.querySelectorAll('.wsp, .hola-wsp').forEach(function(w){ w.addEventListener('click', function(){ medir('whatsapp', { desde: w.classList.contains('wsp') ? 'boton' : 'texto' }); }); });
+    document.querySelectorAll('.wsp').forEach(function(w){ w.addEventListener('click', function(){ medir('whatsapp', { desde: 'boton' }); }); });
 
     // ---- GitHub matrix ----
     (function(){
@@ -853,7 +2254,7 @@
      con varios toques seguidos acumula velocidad y, al dejar de tocar, sigue girando unos segundos hasta frenar derecha.
      Cada toque además larga una estrellita que sube con estela y se desvanece (tipo corazones de Instagram) */
   (function(){
-    var star = document.querySelector('.hello-world .star');
+    var star = document.querySelector('.hola-sello .star');
     if(!star) return;
     var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -1019,7 +2420,7 @@
     function centrarSueltas(){
       var tiles=[].slice.call(grid.children).filter(function(t){ return t.offsetParent !== null; }), filas={};   // las escondidas no cuentan
       tiles.forEach(function(t){ t.classList.remove('solo'); });
-      if(!window.matchMedia('(max-width:860px)').matches) return;
+      if(!window.matchMedia('(max-width:600px)').matches) return;
       tiles.forEach(function(t){ (filas[t.offsetTop]=filas[t.offsetTop]||[]).push(t); });
       for(var k in filas){
         var f=filas[k];
@@ -1031,87 +2432,121 @@
     centrarSueltas();
   })();
 
-  /* Hover estilo "card de Steam": la tarjeta se inclina en 3D hacia donde está el mouse y el brillo lo sigue.
+  /* Hover estilo "card de Steam": la tarjeta se inclina en 3D hacia donde está el mouse y sube un poco, hacia arriba a la izquierda.
+     Mientras flota, su sombra dura se queda quieta en el piso (la dibuja un .piso aparte, que no se mueve ni se inclina),
+     así se ve que la tarjeta se despega de su sombra. Cuando vuelve a su lugar, el piso se esconde y queda la sombra de siempre.
      El movimiento se suaviza acá (y no con transiciones de CSS): así el navegador no vuelve a dibujar la tarjeta
      a otra resolución a mitad del giro, que era lo que hacía "flashear" los íconos del medio */
   (function(){
     if(!window.matchMedia('(hover:hover)').matches) return;          // en celulares no hay hover
     var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var MAX = 8, CRECE = 1.035, SUAVE = .09;                           // grados máximos, cuánto crece, suavizado (segundos)
+    var MAX = 8, SUBE_X = 5, SUBE_Y = 6, SUAVE = .09;                  // grados máximos, cuánto sube (px), suavizado (segundos)
+    var bento = document.querySelector('.bento');
     function caja(t){   // posición de la tarjeta sin la inclinación (si no, tiembla)
       var p = t.offsetParent, r = p ? p.getBoundingClientRect() : {left:0, top:0};
       return { x: r.left + (p ? p.clientLeft : 0) + t.offsetLeft, y: r.top + (p ? p.clientTop : 0) + t.offsetTop, w: t.offsetWidth, h: t.offsetHeight };
     }
     document.querySelectorAll('.bento > .tile').forEach(function(t){
-      var rx = 0, ry = 0, s = 1, arx = 0, ary = 0, as = 1, dentro = false, ev = null, raf = 0, antes = 0;
+      var rx = 0, ry = 0, k = 0, arx = 0, ary = 0, ak = 0;             // giro y cuánto flota (k), actual y hacia dónde va
+      var dentro = false, ev = null, raf = 0, antes = 0, piso = null;
       function apuntar(){
         var c = caja(t);
         var x = Math.min(Math.max((ev.clientX - c.x) / c.w, 0), 1);
         var y = Math.min(Math.max((ev.clientY - c.y) / c.h, 0), 1);
-        t.style.setProperty('--gx', (x*100).toFixed(1) + '%');
-        t.style.setProperty('--gy', (y*100).toFixed(1) + '%');
         // sobre el círculo de inglés la tarjeta queda derecha, así el arrastre del audio es preciso
         var plano = quieto || (ev.target && ev.target.closest && ev.target.closest('.eng-flip'));
-        var k = Math.min(1, c.h / c.w);                                // las anchas giran menos de costado
+        var kk = Math.min(1, c.h / c.w);                                // las anchas giran menos de costado
         arx = plano ? 0 : (0.5 - y) * 2 * MAX;
-        ary = plano ? 0 : (x - 0.5) * 2 * MAX * k;
-        t.style.setProperty('--sx', plano ? '0px' : ((0.5 - x) * 2 * 16).toFixed(1) + 'px');        // sombra hacia el lado contrario al mouse
-        t.style.setProperty('--sy', plano ? '14px' : (14 + (0.5 - y) * 2 * 12).toFixed(1) + 'px');
+        ary = plano ? 0 : (x - 0.5) * 2 * MAX * kk;
         ev = null;
+      }
+      function mostrarPiso(){
+        if(!piso){ piso = document.createElement('div'); piso.className = 'piso'; piso.setAttribute('aria-hidden', 'true'); bento.appendChild(piso); }
+        var cs = getComputedStyle(t);
+        piso.style.left = t.offsetLeft + 'px'; piso.style.top = t.offsetTop + 'px';
+        piso.style.width = t.offsetWidth + 'px'; piso.style.height = t.offsetHeight + 'px';
+        piso.style.borderRadius = cs.borderRadius; piso.style.rotate = cs.rotate;
+        piso.style.zIndex = (parseInt(cs.zIndex, 10) || 10) - 1;        // arriba de las vecinas, abajo de su tarjeta
+        piso.style.display = 'block';
+        t.classList.add('flota');                                        // en el mismo cuadro: el cambio no se nota
       }
       function paso(ts){
         var dt = Math.max(0, Math.min(.05, (ts - antes) / 1000)); antes = ts;
         if(ev) apuntar();
         var f = 1 - Math.exp(-dt / (dentro ? SUAVE : SUAVE * 2));      // al salir vuelve un poco más lento
-        rx += (arx - rx) * f; ry += (ary - ry) * f; s += (as - s) * f;
-        var listo = Math.abs(arx - rx) < .02 && Math.abs(ary - ry) < .02 && Math.abs(as - s) < .0004;
-        if(listo){ rx = arx; ry = ary; s = as; }
-        if(listo && !dentro){ t.style.transform = ''; t.classList.remove('arriba'); raf = 0; return; }   // ya volvió a su lugar
-        t.style.transform = 'perspective(1000px) rotateX(' + rx.toFixed(3) + 'deg) rotateY(' + ry.toFixed(3) + 'deg) scale(' + s.toFixed(4) + ')';
+        rx += (arx - rx) * f; ry += (ary - ry) * f; k += (ak - k) * f;
+        var listo = Math.abs(arx - rx) < .02 && Math.abs(ary - ry) < .02 && Math.abs(ak - k) < .002;
+        if(listo){ rx = arx; ry = ary; k = ak; }
+        if(listo && !dentro){                                            // ya volvió a su lugar
+          t.style.transform = ''; t.classList.remove('arriba', 'flota');
+          if(piso) piso.style.display = 'none';
+          raf = 0; return;
+        }
+        t.style.transform = 'translate(' + (-SUBE_X * k).toFixed(2) + 'px,' + (-SUBE_Y * k).toFixed(2) + 'px) perspective(1000px) rotateX(' + rx.toFixed(3) + 'deg) rotateY(' + ry.toFixed(3) + 'deg)';
         raf = listo ? 0 : requestAnimationFrame(paso);
       }
       function mover(){ if(!raf){ antes = performance.now(); raf = requestAnimationFrame(paso); } }
+      // al subir y girar, el borde de la tarjeta se corre de abajo del mouse: mientras el mouse siga en su lugar de siempre,
+      // sigue "adentro" (si no, parpadeaba: salía, volvía a su lugar, entraba otra vez y subía...)
+      function enSuLugar(e){ var c = caja(t); return e.clientX >= c.x && e.clientX < c.x + c.w && e.clientY >= c.y && e.clientY < c.y + c.h; }
+      function salir(){ dentro = false; ev = null; arx = ary = 0; ak = 0; t.classList.remove('hov'); bento.classList.remove('con-hov'); mover(); }
+      function vigilar(e){ if(enSuLugar(e) && !document.documentElement.classList.contains('trabada')){ ev = e; mover(); } else { document.removeEventListener('pointermove', vigilar); salir(); } }
       t.addEventListener('pointerenter', function(e){
         if(e.pointerType === 'touch') return;
-        dentro = true; as = CRECE; t.classList.add('hov', 'arriba'); ev = e; mover();
+        document.removeEventListener('pointermove', vigilar);
+        if(dentro){ ev = e; mover(); return; }
+        dentro = true; ak = 1; t.classList.add('hov', 'arriba'); bento.classList.add('con-hov'); mostrarPiso(); ev = e; mover();
       });
       t.addEventListener('pointermove', function(e){
         if(e.pointerType === 'touch') return;
         ev = e; mover();
       });
-      t.addEventListener('pointerleave', function(){
-        dentro = false; ev = null; arx = ary = 0; as = 1;
-        t.classList.remove('hov'); mover();
+      t.addEventListener('pointerleave', function(e){
+        if(e.pointerType !== 'touch' && dentro && enSuLugar(e) && !document.documentElement.classList.contains('trabada')){ document.addEventListener('pointermove', vigilar); return; }
+        salir();
       });
     });
+    // un clic en ese bordecito (donde la tarjeta ya no está) también la abre
+    if(bento) bento.addEventListener('click', function(e){ if(e.target !== bento) return; var t = bento.querySelector(':scope > .tile.hov'); if(t) t.click(); });
   })();
 
-  /* Botones flotantes (idioma y WhatsApp): al pasar el mouse se inclinan hacia el cursor, se levantan un poquito
-     y se prende el brillo, igual que las tarjetas (suavizado acá, sin transiciones de CSS en el giro) */
+  /* Botones flotantes (idioma y WhatsApp): al pasar el mouse se inclinan hacia el cursor, crecen un poquito y suben
+     hacia arriba a la izquierda, igual que las tarjetas: su sombra se queda quieta en el piso
+     (suavizado acá, sin transiciones de CSS en el giro) */
   (function(){
     if(!window.matchMedia('(hover:hover)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.querySelectorAll('.langpick, .wsp').forEach(function(btn){
-      var rx = 0, ry = 0, s = 1, arx = 0, ary = 0, as = 1, dentro = false, raf = 0, antes = 0;
+      var rx = 0, ry = 0, s = 1, arx = 0, ary = 0, as = 1, dentro = false, raf = 0, antes = 0, piso = null;
+      function mostrarPiso(){
+        if(!piso){ piso = document.createElement('div'); piso.className = 'piso-boton'; piso.setAttribute('aria-hidden', 'true'); btn.parentNode.insertBefore(piso, btn); }
+        piso.style.left = btn.offsetLeft + 'px'; piso.style.top = btn.offsetTop + 'px';
+        piso.style.width = btn.offsetWidth + 'px'; piso.style.height = btn.offsetHeight + 'px';
+        piso.style.display = 'block';
+        btn.classList.add('flota');
+      }
       function paso(ts){
         var dt = Math.max(0, Math.min(.05, (ts - antes) / 1000)); antes = ts;
         var f = 1 - Math.exp(-dt / .08);
         rx += (arx - rx) * f; ry += (ary - ry) * f; s += (as - s) * f;
         var listo = Math.abs(arx - rx) < .05 && Math.abs(ary - ry) < .05 && Math.abs(as - s) < .001;
         if(listo){ rx = arx; ry = ary; s = as; }
-        if(listo && !dentro){ btn.style.transform = ''; raf = 0; return; }
-        btn.style.transform = 'perspective(240px) translateY(' + ((1 - s) * 25).toFixed(2) + 'px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) scale(' + s.toFixed(3) + ')';
+        if(listo && !dentro){ btn.style.transform = ''; btn.classList.remove('flota'); if(piso) piso.style.display = 'none'; raf = 0; return; }
+        var k = (s - 1) / .1;                                             // cuánto flota (0 a 1)
+        btn.style.transform = 'translate(' + (-3 * k).toFixed(2) + 'px,' + (-4 * k).toFixed(2) + 'px) perspective(240px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) scale(' + s.toFixed(3) + ')';
         raf = listo ? 0 : requestAnimationFrame(paso);
       }
       function mover(){ if(!raf){ antes = performance.now(); raf = requestAnimationFrame(paso); } }
-      btn.addEventListener('pointerenter', function(e){ if(e.pointerType === 'touch') return; dentro = true; as = 1.1; btn.classList.add('hov'); mover(); });
+      function enSuLugar(e){ return e.clientX >= btn.offsetLeft && e.clientX < btn.offsetLeft + btn.offsetWidth && e.clientY >= btn.offsetTop && e.clientY < btn.offsetTop + btn.offsetHeight; }
+      function salir(){ dentro = false; arx = ary = 0; as = 1; btn.classList.remove('hov'); mover(); }
+      function vigilar(e){ if(!enSuLugar(e)){ document.removeEventListener('pointermove', vigilar); salir(); } }
+      btn.addEventListener('pointerenter', function(e){ if(e.pointerType === 'touch') return; document.removeEventListener('pointermove', vigilar); if(dentro) return; dentro = true; as = 1.1; btn.classList.add('hov'); mostrarPiso(); mover(); });
       btn.addEventListener('pointermove', function(e){
         if(e.pointerType === 'touch') return;
         var x = (e.clientX - btn.offsetLeft) / btn.offsetWidth, y = (e.clientY - btn.offsetTop) / btn.offsetHeight;   // medidas sin la inclinación
         x = Math.min(Math.max(x, 0), 1); y = Math.min(Math.max(y, 0), 1);
-        btn.style.setProperty('--gx', (x * 100).toFixed(0) + '%'); btn.style.setProperty('--gy', (y * 100).toFixed(0) + '%');
         arx = (.5 - y) * 30; ary = (x - .5) * 30; mover();
       });
-      btn.addEventListener('pointerleave', function(){ dentro = false; arx = ary = 0; as = 1; btn.classList.remove('hov'); mover(); });
+      btn.addEventListener('pointerleave', function(e){ if(e.pointerType !== 'touch' && dentro && enSuLugar(e)){ document.addEventListener('pointermove', vigilar); return; } salir(); });
     });
   })();
   </script>
