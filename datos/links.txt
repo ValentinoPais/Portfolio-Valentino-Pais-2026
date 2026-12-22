@@ -7,18 +7,20 @@
 #  - No borres los NOMBRES en mayuscula ni los dos puntos ":".
 #  - Las lineas que empiezan con "#" son notas y se ignoran.
 #  - El EMAIL actualiza el mail de contacto en todos lados
-#    (boton email, boton copiar y "escribir un mail").
+#    (la tarjeta del mail, el boton copiar y "escribir en Gmail").
 #
 #  Nota: el CV, la foto de perfil, la voz y las fotos de Mateo, Simax,
-#  Catari, Lil Sanguchito, Cineclub e Infinitograma son ARCHIVOS: para
-#  cambiarlos, reemplaza el archivo dentro de /datos (cv.pdf, perfil.jpg,
-#  voz-ingles.mp3, mateo.jpg, simax.jpg, catari.jpg, sanguchito.jpg,
-#  cineclub.jpg, infinitograma.jpg) por el nuevo.
+#  Catari, Lil Sanguchito, Cineclub, Infinitograma y el Display son
+#  ARCHIVOS: para cambiarlos, reemplaza el archivo dentro de /datos
+#  (cv.pdf en ingles, cv-es.pdf en espanol, perfil.jpg, voz-ingles.mp3,
+#  mateo.jpg, simax.jpg, catari.jpg, sanguchito.jpg, cineclub.jpg,
+#  infinitograma.jpg, fibraoptica.jpg) por el nuevo. El texto del CV que
+#  se lee en la pagina esta en index.html (busca "cvHojas").
 # =====================================================================
 
 SMARTG:    https://www.smartg.com.ar/
 XOFT:      https://xoft.com.ar/index.html
-TELESMART: https://www.telesmart.com.ar/
+FIBRAOPTICA: https://valentinopais.github.io/FIBRAOPTICA/
 SIMAX:     https://valentinopais.github.io/simax-demo/
 MATEO:     https://mateoronnabregu.netlify.app/
 CATARI:    https://catari.com.ar/
